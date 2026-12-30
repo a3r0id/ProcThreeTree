@@ -1,3 +1,5 @@
+**[Grove batch builder](grove/README.md)** — open Grove.html for seeded plant families, Godot wind and LODs, and triangle-budgeted Roblox GLBs.
+
 <div align="center">
   <img src="docs/treegen.svg" width="54" alt="">
   <h1>TreeGen Studio</h1>

@@ -3,3 +3,6 @@ dist/
 *.tgz
 .local/
 __pycache__/
+
+/Grove.html
+/output/

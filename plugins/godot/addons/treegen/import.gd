@@ -94,7 +94,9 @@ func read_tree(path: String) -> Node3D:
 		mat.set_shader_parameter("tree_height",h.height)
 		mat.set_shader_parameter("motion",Vector4(0. if w.rigid else w.strength,w.speed,w.flutter,w.flutterHz))
 		mats[m.name] = mat
-	var root := DRIVER.new()
+	var grove: bool = h.has("groveRing")
+	if grove and h.levels.size() != 3: return null
+	var root: Node3D = load("res://src/dynamic_foliage_object.gd").new() if grove else DRIVER.new()
 	root.name = "TreeGen"
 	root.set_meta("recipe", h.recipe)
 	root.tree_height = h.height
@@ -118,10 +120,40 @@ func read_tree(path: String) -> Node3D:
 			inst.name = part.name
 			inst.extra_cull_margin = .65
 			inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
-			mesh.surface_set_material(0,mats[part.name])
+			var material: ShaderMaterial = mats[part.name]
+			if grove and i == 2:
+				material = material.duplicate()
+				var motion: Vector4 = material.get_shader_parameter("motion")
+				motion.z = 0.0
+				material.set_shader_parameter("motion", motion)
+				inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mesh.surface_set_material(0,material)
 			group.add_child(inst)
 			inst.owner = root
-	root.thresholds = cutoffs
+	if grove:
+		var ring = h.groveRing
+		if not ring is Dictionary or not ring.has_all(["radius","centerY"]) or f.get_length()-f.get_position() != 512*512*4:
+			root.free()
+			return null
+		var image := Image.create_from_data(512,512,false,Image.FORMAT_RGBA8,f.get_buffer(512*512*4))
+		image.generate_mipmaps()
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://addons/treegen/impostor.gdshader")
+		mat.set_shader_parameter("atlas", ImageTexture.create_from_image(image))
+		mat.set_shader_parameter("sway", 0.0 if w.rigid else w.strength * 0.05)
+		var quad := QuadMesh.new()
+		quad.size = Vector2.ONE * float(ring.radius) * 2.0
+		quad.material = mat
+		var card := MeshInstance3D.new()
+		card.name = "Impostor"
+		card.visible = false
+		card.mesh = quad
+		card.position.y = ring.centerY
+		card.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(card)
+		card.owner = root
+	else:
+		root.thresholds = cutoffs
 	if not h.capsules.is_empty():
 		var body := StaticBody3D.new()
 		body.name = "Collision"

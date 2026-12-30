@@ -67,7 +67,7 @@ export function ptt(model, profile = 'balanced') {
   ])
 }
 
-export function enginePack(tree, options = {}, wind = {}) {
+export function enginePack(tree, options = {}, wind = {}, ring = null) {
   // Nanite builds its own cluster hierarchy from the unsimplified source.
   const nanite = options.nanite === true
   const cutout = tree.recipe.leafOpacity != null && exportCutout()
@@ -108,6 +108,10 @@ export function enginePack(tree, options = {}, wind = {}) {
     levels,
     // Only the Unity plugin reads this. Without it, trees use the standard shader.
     ...(shader === 'graph' && { unity: { shader } }),
+  }
+  if (ring) {
+    header.groveRing = { radius: ring.radius, centerY: ring.center.y }
+    chunks.push(ring.pixels)
   }
   return pack('TGE1', header, chunks)
 }

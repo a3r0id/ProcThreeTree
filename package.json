@@ -14,6 +14,7 @@
   "description": "Procedural Three.js trees and relightable depth impostors",
   "scripts": {
     "dev": "vite",
+    "grove": "node grove/cli.js",
     "bridge": "node scripts/bridge.js",
     "build:unity": "node scripts/unity-graph.js",
     "build:blender": "node scripts/blender-bridge.js",

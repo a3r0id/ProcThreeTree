@@ -1,0 +1,20 @@
+GROVE  /  TreeGen Studio
+
+Godot 4 (Forward+)
+Copy the contents of Godot/ into your project. Enable TreeGen Studio in Project
+Settings > Plugins. Instantiate trees/*.treegen as scenes. Trees have three
+mesh LODs, a 16-view impostor, a wind shader and trunk collision. Adjust
+Studio Wind on the root or assign Wind Area. The optional local bridge is
+only needed for live editing.
+
+Roblox Studio
+Import Roblox/<name>/<name>_LOD0.glb with scale 1 in studs, anchor the model
+and choose RenderFidelity Automatic for the MeshParts. The other files are
+lower-cost alternatives for distant placements or a custom LOD manager.
+Importing several files at one position does not switch them automatically.
+The exporter converts metres to studs. Inspect cutouts and enable DoubleSided
+on foliage if required. Wind is supplied for Godot only.
+
+Each Recipes/*.json can be opened in TreeGen Studio. manifest.json records
+the source settings and actual triangle counts. Use the same TreeGen revision
+and settings to regenerate a family.
