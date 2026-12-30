@@ -16,5 +16,6 @@ Draw the trunk and limbs yourself, then let Studio grow the rest.
 
 ## Next
 
+- [Copy ten real trees from pictures](../trees/overview.md)
 - [Every drawing control](../guides/draw-branches.md)
 - [Shape the crown and roots](crown-and-roots.md)

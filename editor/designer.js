@@ -35,7 +35,7 @@ const labels = {
   marginal: 'Marginal loop',
 }
 const name = (v) => labels[v] ?? v[0].toUpperCase() + v.slice(1)
-const entries = (key) => options[key].map((v) => [v, name(v)])
+export const entries = (key) => options[key].map((v) => [v, name(v)])
 function drawer(root, title, icon = 'Leaf') {
   const el = section(root, title, icon)
   el.classList.add('designer')

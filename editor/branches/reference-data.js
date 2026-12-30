@@ -1,6 +1,8 @@
 // Pictures traced in the Draw tool. They travel with a saved project, next to
 // the recipe, and never reach the generator or a share link.
 export const sides = ['front', 'side']
+// The picture split by colour: wood behind the tree and leaves in front of it.
+export const layerViews = ['both', 'wood', 'leaves']
 const picture = /^data:image\/(?:webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/
 const within = (v, min, max) => Number.isFinite(v) && v >= min && v <= max
 
@@ -10,9 +12,10 @@ export function cleanReference(input) {
     throw Error('Invalid reference image.')
   }
   if (!input || typeof input !== 'object' || Array.isArray(input)) fail()
-  const { opacity = 0.6, above = false } = input
+  const { opacity = 0.6, above = false, layers, bias = 0 } = input
   if (!within(opacity, 0, 1) || typeof above !== 'boolean') fail()
-  const result = { opacity, above }
+  if ((layers !== undefined && !layerViews.includes(layers)) || !within(bias, -1, 1)) fail()
+  const result = { opacity, above, ...(layers && { layers }), ...(bias && { bias }) }
   for (const side of sides) {
     const item = input[side]
     if (item === undefined) continue

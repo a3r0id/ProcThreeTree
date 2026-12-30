@@ -84,7 +84,7 @@ export function generator() {
       const { images, ...settings } = source
       if (part === 'geometry' || part === 'cut' || (source.stemCount && part === 'bark')) return settings
       settings.images = part === 'bark' ? { bark: images.bark } :
-        { leaf: images.leaf, card: images.card, bark: source.stemCount && images.bark }
+        { leaf: images.leaf, card: images.card, card2: images.card2, card3: images.card3, bark: source.stemCount && images.bark }
       return settings
     }
     const incoming = await Promise.all(

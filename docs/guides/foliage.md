@@ -1,10 +1,14 @@
 # Leaf shapes and botanical references
 
+Leaves are real geometry by default. On a broadleaf tree each leaf is its own small folded mesh with a cutout texture for its outline: an English Oak has 38,065 leaves with 4 triangles each in Balanced and about 10 in Close-up. Conifers use cutout needle sprays in Balanced and separate needles in Close-up. Branch cards are an option for lighter models.
+
 ## Branch cards
 
 In **Shape → Foliage → Branch cards**, select **Single** to replace the final twig and its leaves with one folded, cutout surface. **Crossed** adds a second surface at right angles for silhouettes seen from the side. **Leaves per card** changes the procedural texture, not the number of surfaces. Conifers group needle sprays rather than individual needles.
 
 For example, `createTree({ species: 'English Oak', branchCards: 'single', cardLeaves: 17 })` uses the tree's own foliage and bark colours. The cards share the leaf material and export with the mesh. Reduced mesh levels simplify the fold. Leaf transforms identify each surface as a `shoot`, not each painted leaf.
+
+To make a card from a branch of your own tree, use **Pieces → Make card** in [Draw branches](draw-branches.md#save-and-reuse-pieces). Place single cards by hand or use the card on every twig.
 
 The option applies to the entire recipe, including Close-up. Leave it **Off** for individual foliage or detailed flower geometry. Bare trees retain their twigs, and hand-drawn branches retain their support wood. Plants without branching shoots, such as succulents, have no card control.
 
@@ -17,6 +21,8 @@ For a lighter bush, set **Each card holds** to **A whole branch**. Only the main
 Palms and tree ferns put a whole frond on each card. Coconut Palm goes from 30,596 to 12,016 triangles, and the fronds keep their curve. Fan palms use fewer, simpler blades instead of a flat picture.
 
 Small ferns and flowers have their own switch. Set **Mesh detail** to **Close-up**, then turn on **Frond cards** or **Flower cards**. TreeGen draws one plant from the side and its flower head from above, and stands the pictures on crossed cards. Oxeye Daisy goes from 79,600 to 240 triangles. Use it for plants seen from a few metres away. In code, use `createTree({ species: 'Oxeye Daisy', detail: 'closeup', patchCards: 'on' })`.
+
+Crops have **Leaf cards** in the same place. The fruit, stems and flowers stay solid, and every leaf becomes a small bent card with a picture of the plant's own leaf. Watermelon goes from 42,608 to 3,784 triangles. The Game and Mobile levels of a crop use these cards automatically and only end in crossed pictures when the plant is very small on screen. Raise the texture resolution to 2048 for close-ups of leaf veins and fruit skins.
 
 ![Common Lilac without and with crossed cards, Bigleaf Hydrangea with crossed cards, and an English Oak with its lower or upper leaves removed](../images/shrub-cards.webp)
 

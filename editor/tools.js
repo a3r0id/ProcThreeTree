@@ -1,3 +1,5 @@
+import { barkColourLimits } from '../src/bark-colours.js'
+import { cordLimits } from '../src/cords.js'
 import { shaderTools } from './shader/tools.js'
 import { compareStudy, studyReference } from '../src/studies/index.js'
 import { svg } from './icons.js'
@@ -12,6 +14,9 @@ import { deadStubLimits } from '../src/dead-stub-settings.js'
 import { supportsDeadStubs } from './dead-stubs.js'
 import { rootType } from '../src/root-growth.js'
 import { siteStones, siteLimits, propKinds } from '../src/root-site.js'
+import { crownDefaults, crownLimits, crownShapes } from '../src/branch-fill.js'
+import { branchLimit, sprayLimit } from '../src/branch-sketch.js'
+import { drawHelp, drawSteps } from '../src/branch-steps.js'
 import { createToolRegistry } from '../src/webmcp.js'
 import { assetCatalog, assetVariants, findAssets } from '../src/catalog.js'
 
@@ -124,6 +129,25 @@ const editable = {
     },
     additionalProperties: false,
   },
+  barkColours: {
+    type: 'object',
+    description:
+      'Bark that changes along the wood. foot colours the base of the trunk up to footHeight, a share of the height. patch colours an amount of patches. Set enabled to false to clear.',
+    properties: {
+      enabled: { type: 'boolean' },
+      foot: color,
+      patch: color,
+      ...fields(barkColourLimits, ([lo, hi]) => number(lo, hi)),
+    },
+    additionalProperties: false,
+  },
+  cords: {
+    type: 'object',
+    description:
+      'Thick cords in old wood, with hollows between them. depth is how far they stand out, twist how often they wind around over the height of the tree, count how many there are. Set enabled to false to clear.',
+    properties: { enabled: { type: 'boolean' }, ...fields(cordLimits, ([lo, hi]) => number(lo, hi)) },
+    additionalProperties: false,
+  },
   deadStubs: {
     type: 'object',
     description: 'Broken branches on a generated trunk. Set amount to 0 to remove them.',
@@ -140,6 +164,8 @@ function controls({ model }) {
           ? model.habit !== 'uprooted' && !!rootType(model.species)
           : key === 'deadStubs'
             ? supportsDeadStubs(model)
+            : key === 'barkColours' || key === 'cords'
+              ? Object.hasOwn(model, 'youngBark')
             : Object.hasOwn(model, key) || key === 'variant',
       ),
     ),
@@ -175,6 +201,10 @@ export function studioTools({
   setShader,
   lod,
   history,
+  sketch,
+  draw,
+  reference,
+  card,
 }) {
   return createToolRegistry([
     ...shaderTools(getShader, setShader),
@@ -237,6 +267,73 @@ export function studioTools({
         'Inspect edit fields, limits and variant choices for the current model. Use before treegen_edit.',
       readOnly: true,
       run: () => controls(state()),
+    },
+    {
+      name: 'treegen_sketch',
+      description:
+        'Read the drawn trunk and branches of the current tree with their ids, plus the crown shapes and limits for treegen_draw. Points are offsets from the attachment, as shares of the tree height, +Y up.',
+      readOnly: true,
+      run: () => ({
+        ...sketch(),
+        steps: drawSteps,
+        help: drawHelp,
+        crowns: { shapes: [...crownShapes, 'picture'], defaults: crownDefaults, limits: crownLimits },
+        limits: { branches: branchLimit, sprays: sprayLimit },
+      }),
+    },
+    {
+      name: 'treegen_draw',
+      description:
+        'Draw or change a tree by hand in one undo step: trunk, branches, copies around a stem, crowns that fill a shape or a picture, sprayed leaves and twigs. Read treegen_sketch first for the steps and their values.',
+      properties: {
+        steps: {
+          type: 'array',
+          maxItems: 200,
+          items: {
+            type: 'object',
+            required: ['do'],
+            properties: {
+              do: choice(Object.keys(drawSteps)),
+              shape: choice([...crownShapes, 'picture']),
+              mode: choice(['mirror', 'fan']),
+              points: { type: 'array', items: { type: 'array', items: { type: 'number' } } },
+            },
+          },
+        },
+      },
+      required: ['steps'],
+      run: draw,
+    },
+    {
+      name: 'treegen_reference',
+      description:
+        'Set the pictures to trace or to grow a crown in: a front view, and a side view seen from the right of the tree. Use PNG, JPEG or WebP data URLs with a plain or transparent background. The pictures stay in this browser.',
+      properties: {
+        front: { type: 'string', maxLength: 24000000, pattern: '^data:image/(png|jpeg|webp);base64,' },
+        side: { type: 'string', maxLength: 24000000, pattern: '^data:image/(png|jpeg|webp);base64,' },
+        remove: { type: 'boolean', description: 'Take the current pictures away first.' },
+        layers: {
+          ...choice(['off', 'both', 'wood', 'leaves']),
+          description: 'Split the pictures by colour: wood behind the model, leaves in front of it.',
+        },
+        colours: {
+          type: 'boolean',
+          description: 'Give the bark, its foot and patches, the leaves and the new growth the colours of the picture.',
+        },
+        compare: {
+          type: 'boolean',
+          description: 'Return how well the tree covers each picture, from 0 to 1, for all of it, its wood and its leaves.',
+        },
+      },
+      run: reference,
+    },
+    {
+      name: 'treegen_card',
+      description:
+        'Take a transparent picture of one drawn branch with its leaves and keep it as a branch card of this tree. Returns the card number, its size as a share of the tree height, and the turn that shows its face. Place it with treegen_draw, step card.',
+      properties: { branch: number(1, 1000000, 'integer'), view: choice(['front', 'side', 'top']) },
+      required: ['branch'],
+      run: card,
     },
     {
       name: 'treegen_growth',

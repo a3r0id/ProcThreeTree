@@ -42,7 +42,9 @@ import { closeExportMenu, setupExportMenu } from './export-menu.js'
 import './export-menu.css'
 import { conditionLabels, titleCase } from './library-filters.js'
 import { setupWorkspace } from './workspace.js'
-import { presetOpacity, setupPreferences } from './preferences.js'
+import { colourTextures, presetOpacity, setupPreferences, textureOptions } from './preferences.js'
+import { bakeEffects } from './effect-textures.js'
+import { bakeColours } from './colour-bake.js'
 import './preferences.css'
 import { hasFruit, specimenDetail as defaultDetail } from './detail.js'
 import {
@@ -77,6 +79,7 @@ import { section, slider, choice, cardOptions } from './controls.js'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import * as T from 'three'
 import { branchEditor } from './branches/index.js'
+import { drawTree } from '../src/branch-steps.js'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import {
   options,
@@ -100,7 +103,8 @@ import {
 import { pathPreview } from './trace/preview.js'
 import { skyNames, groundNames } from './trace/renderer.js'
 import { generator } from './generate.js'
-import { studioLights, frame, floor, createScaleFigure, axes } from './studio.js'
+import { studioLights, frame, floor, createScaleFigure } from './studio.js'
+import { viewGizmo } from './view-gizmo.js'
 import silhouette from './images/human-silhouette.png?inline'
 import { foliagePass } from './foliage-pass.js'
 import { svg } from './icons.js'
@@ -316,7 +320,7 @@ function stats() {
       html += entry('Boxes', 1, path.active ? 'mesh' : 'draw call')
     } else {
       const fullDetail = path.active || (!preview && level === 0 && fullBase())
-      html += entry('Leaf', shown.stats.leaves, foliageLabel(recipe, fullDetail))
+      html += entry('Leaf', shown.stats.leaves, foliageLabel(recipe, fullDetail || shown.stats.solid))
       if (!path.active)
         html += entry('Boxes', shown.children.filter((c) => c.visible).length, 'draw calls')
     }
@@ -1564,6 +1568,7 @@ function cardControls(leaves) {
   if (recipe.branchCards && !bareShoots(recipe)) {
     choice(leaves, 'Branch cards', recipe.branchCards, [
       ['off', 'Off'],
+      ...(recipe.branchSketch?.sprays?.some((row) => row.card) || recipe.branchCards === 'placed' ? [['placed', 'Placed by hand']] : []),
       ['single', 'Single'],
       ...(Object.hasOwn(recipe, 'cardSplits') ? [['crossed', 'Crossed']] : []),
     ], (mode) => {
@@ -1572,7 +1577,7 @@ function cardControls(leaves) {
       inspector()
       rebuild()
     })
-    if (recipe.branchCards === 'off') return
+    if (recipe.branchCards === 'off' || recipe.branchCards === 'placed') return
     if (hasBoughs(recipe.species))
       choice(leaves, 'Each card holds', recipe.cardSpan ?? 'shoot', [['shoot', 'One shoot'], ['branch', 'A whole branch']], (span) => {
         record()
@@ -1595,6 +1600,45 @@ function cardControls(leaves) {
   }
 }
 
+// Proportions and the cut of a fruit or vegetable. A bunch or a head has no outline of its own.
+function produceShape(shape, root) {
+  const has = (key) => recipe[key] !== undefined
+  if (has('length')) {
+    field(shape, 'Length', 'length', 0.01, '×')
+    field(shape, 'Thickness', 'girth', 0.01, '×')
+  }
+  if (has('taper')) {
+    field(shape, 'Taper', 'taper')
+    field(shape, 'Shoulders', 'shoulder')
+    field(shape, 'Bend', 'bow')
+  }
+  field(shape, 'Unevenness', 'bumps')
+  if (has('stem')) field(shape, 'Stalk length', 'stem', 0.01, '×')
+  if (has('hairs')) field(shape, /Coconut/.test(recipe.species) ? 'Hair amount' : 'Fine roots', 'hairs', 0.01, '×')
+  if (has('tail')) field(shape, 'Main root length', 'tail', 0.01, '×')
+  if (!has('produceCut')) return
+  const cut = section(root, 'Cut open', 'Slice')
+  choice(
+    cut,
+    'Cut',
+    recipe.produceCut,
+    [
+      ['whole', 'Whole'],
+      ['half', 'Half, end to end'],
+      ['across', 'Half, across'],
+      ['wedge', 'Wedge'],
+      ['slice', 'Slice'],
+    ],
+    (v) => {
+      record()
+      recipe.produceCut = v
+      inspector()
+      rebuild(true)
+    },
+  )
+  if (['across', 'slice'].includes(recipe.produceCut)) field(cut, 'Cut position', 'cutAt')
+  if (['wedge', 'slice'].includes(recipe.produceCut)) field(cut, 'Cut size', 'cutSize')
+}
 function inspector() {
   renderInspector()
   const kind = assetKind[recipe.species] ?? 'tree'
@@ -1663,7 +1707,7 @@ function renderInspector() {
     if (kind !== 'tree') {
       choice(
         habit,
-        kind === 'rock' ? 'Finish' : recipe.asset === 'nature' ? 'Form' : 'Growth variant',
+        kind === 'rock' ? 'Finish' : kind === 'produce' ? 'Condition' : recipe.asset === 'nature' ? 'Form' : 'Growth variant',
         recipe.variant,
         assetVariants[kind].map((v) => [v, titleCase(v)]),
         (v) => {
@@ -1767,6 +1811,7 @@ function renderInspector() {
       field(shape, 'Spread', 'spread', 0.01, '×')
       field(shape, 'Lean', 'lean')
       field(shape, 'Colour variation', 'variation')
+      if (kind === 'produce') return produceShape(shape, root)
       if (recipe.stemCount) {
         field(shape, 'Stems', 'stemCount', 1)
         field(shape, 'Stem diameter', 'stemThickness', 0.001, 'm')
@@ -1815,7 +1860,7 @@ function renderInspector() {
         'Leaf',
       )
       if (hasPatchCards(recipe.species) && isPatchMesh(recipe))
-        choice(patch, kind === 'fern' ? 'Frond cards' : 'Flower cards', recipe.patchCards ?? 'off', [['off', 'Off'], ['on', 'On']], (v) => {
+        choice(patch, kind === 'fern' ? 'Frond cards' : kind === 'crop' ? 'Leaf cards' : 'Flower cards', recipe.patchCards ?? 'off', [['off', 'Off'], ['on', 'On']], (v) => {
           record()
           if (v === 'on') recipe.patchCards = v
           else delete recipe.patchCards
@@ -2035,6 +2080,18 @@ function renderInspector() {
       field(surface, 'Roughness', 'roughness')
       field(surface, 'Surface relief', 'veins')
       field(surface, 'Colour variation', 'variation')
+      if (kind === 'produce') {
+        field(surface, 'Ageing', 'ageing')
+        field(surface, 'Dirt', 'dirt')
+      }
+      if (recipe.spines) {
+        field(surface, 'Weathering', 'weathering')
+        choice(surface, 'Spines', recipe.spines, [['mesh', '3D Mesh'], ['texture', 'In the texture']], (v) => {
+          record()
+          recipe.spines = v
+          rebuild(true)
+        })
+      }
       previews()
       return
     }
@@ -2327,6 +2384,28 @@ for (const [name, dir] of [
   }
   $('viewMenu').append(btn)
 }
+const gizmo = viewGizmo($('gizmo'), camera, controls, {
+  invalidate,
+  ready() {
+    if (!tree || document.body.inert) return false
+    // Flying has no orbit target. Turn around the point ahead instead.
+    if (woods.active && !controls.enabled) $('orbitMode').click()
+    return controls.enabled
+  },
+  turned(end) {
+    if (woods.active) return
+    fitOnResize = false
+    if (scaleMenu.value === '0') scaleMenu.value = 'custom'
+    $('perspective').querySelector('span').textContent = [
+      'Right',
+      'Above',
+      'Front',
+      'Left',
+      'Below',
+      'Rear',
+    ][end]
+  },
+})
 const grassEditor = grassDesigner()
 function openGrass(input = {}) {
   return grassEditor.open(
@@ -2544,6 +2623,12 @@ pencil = branchEditor({
     invalidate()
   },
   referenceChanged: () => projects.remember(),
+  renderer,
+  snapshot() {
+    renderSpecimen()
+    return renderer.domElement
+  },
+  restyle: (patch) => changeRecipe({ ...recipe, ...patch }),
   commit(branchSketch) {
     const next = rules({ ...recipe, branchSketch })
     record()
@@ -2624,6 +2709,7 @@ $('roblox').onclick = async () => {
   exportRoblox(tree, lod.profile, filename())
 }
 const modelFormats = ['glb', 'shaderWind', 'gltf', 'obj', 'objFile', 'ptt', ...meshFormats]
+const effectFormats = ['glb', 'gltf', 'obj', 'fbx', 'usdz', 'bundle', 'maps']
 for (const action of [
   ...modelFormats,
   'shaderGraph',
@@ -2644,8 +2730,12 @@ for (const action of [
       return
     }
     document.body.inert = true
+    let baked = null
+    const dress = (model) => baked?.dress(model) ?? model
     try {
-      const name = filename()
+      if (effectFormats.includes(action) && effects.names.length && $('bakeEffects').checked)
+        baked = bakeEffects(renderer, tree, effects.snapshot())
+      const name = filename() + (baked ? '-' + effects.names.join('-').toLowerCase() : '')
       if (action === 'shaderGraph') download(graphArchive(tree.recipe.shader), name + '-shader.zip')
       else if (action === 'engine')
         download(enginePack(tree, settings(), windSettings), name + '.treegen')
@@ -2660,7 +2750,8 @@ for (const action of [
       } else if (modelFormats.includes(action)) {
         const collision = createTreeColliders(tree, lod.collision)
         const base = planTreeLODs(tree, lod).levels[0]
-        const model = base.factor === 1 ? tree : createMeshLOD(tree, base.factor)
+        const lodModel = base.factor === 1 ? tree : createMeshLOD(tree, base.factor)
+        const model = dress(lodModel)
         try {
           if (action === 'obj') download(await obj(model, collision), name + '-obj.zip')
           else if (action === 'objFile') download(objMesh(model), name + '.obj')
@@ -2673,15 +2764,24 @@ for (const action of [
             download(await meshFile(model, action), name + '.' + action)
           else if (action === 'shaderWind')
             download(await shaderBundle(model, windSettings), name + '-shader-wind.zip')
-          else download(await glb(model, action === 'glb', collision), name + '.' + action)
+          else
+            download(
+              await glb(colourTextures() ? bakeColours(model) : model, action === 'glb', collision),
+              name + '.' + action,
+            )
         } finally {
-          if (model !== tree) model.dispose()
+          if (lodModel !== tree) lodModel.dispose()
         }
       } else if (action === 'bundle') {
         const a = lod.system === 'none' ? null : await ensureAtlas()
         if (lod.system !== 'none' && !a) return
-        const files = await lodBundle(renderer, tree, a, settings(), (i, n) =>
-          notify('Exporting mesh ' + i + ' / ' + n + '…', true),
+        const files = await lodBundle(
+          renderer,
+          tree,
+          a,
+          { ...settings(), colours: colourTextures() },
+          (i, n) => notify('Exporting mesh ' + i + ' / ' + n + '…', true),
+          dress,
         )
         download(files, name + '-lod.zip')
         notify('LOD bundle exported')
@@ -2689,7 +2789,8 @@ for (const action of [
         const a = await ensureAtlas()
         if (!a) return
         download(await atlasFiles(renderer, a, recipe), name + '-atlas.zip')
-      } else if (action === 'maps') download(await textures(tree), name + '-maps.zip')
+      } else if (action === 'maps')
+        download(await textures(dress(tree), textureOptions()), name + '-maps.zip')
       else {
         if (atlasView && lod.system !== 'none' && !(await ensureAtlas())) return
         if (path.active) path.snapshot()
@@ -2707,6 +2808,7 @@ for (const action of [
     } catch (error) {
       notify('Export failed. ' + error.message)
     } finally {
+      baked?.dispose()
       document.body.inert = false
     }
   }
@@ -2906,7 +3008,6 @@ function renderSpecimen() {
     wood.visible = visible
   }
 }
-const lastAxisRotation = new T.Quaternion(0, 0, 0, 0)
 function effectsAvailable() {
   return (
     !!tree &&
@@ -2951,7 +3052,10 @@ function render(t, delta) {
     return moving || designer.animating
   }
   siteEditor?.draw()
-  if (controls.enabled) {
+  if (woods.active) gizmo.forget()
+  const turning = gizmo.update(t)
+  if (turning) dirty = true
+  else if (controls.enabled) {
     const damping = controls.dampingFactor
     if (controls.enableDamping) controls.dampingFactor = 1 - (1 - damping) ** (Math.min(delta, 0.1) * 60)
     try {
@@ -2985,14 +3089,12 @@ function render(t, delta) {
         plantFocus || barkView,
       )
     if (painter?.active) painter.rendered()
-    if (!lastAxisRotation.equals(camera.quaternion)) {
-      lastAxisRotation.copy(camera.quaternion)
-      $('gizmo').innerHTML = axes(camera)
-    }
+    gizmo.draw()
     dirty = false
   }
   if (path.active && $('busy').hidden) path.frame()
   return (
+    turning ||
     (controls.enabled && controls.autoRotate) ||
     (windActive && windSettings.strength !== 0 && windSettings.speed !== 0) ||
     effectsActive ||
@@ -3095,6 +3197,14 @@ connectStudio({
           throw RangeError('Choose an upright tree or shrub for the root site')
         patch.rootSite = enabled ? { ...recipe.rootSite, ...config } : false
       }
+      if (patch.barkColours) {
+        const { enabled = true, ...zones } = patch.barkColours
+        patch.barkColours = enabled ? { ...recipe.barkColours, ...zones } : false
+      }
+      if (patch.cords) {
+        const { enabled = true, ...cords } = patch.cords
+        patch.cords = enabled ? { ...recipe.cords, ...cords } : false
+      }
       if (patch.deadStubs && !supportsDeadStubs(recipe))
         throw RangeError('Select a generated tree with woody branches for dead stubs')
       const next = rules({ ...recipe, ...patch })
@@ -3102,6 +3212,8 @@ connectStudio({
       for (const key of Object.keys(patch))
         if (
           key !== 'growth' &&
+          key !== 'barkColours' &&
+          key !== 'cords' &&
           key !== 'epiphytes' &&
           key !== 'deadStubs' &&
           key !== 'rootSite' &&
@@ -3110,6 +3222,60 @@ connectStudio({
           throw RangeError('Unsupported value for ' + key)
       return changeRecipe(next)
     }),
+  sketch: () => ({
+    species: recipe.species,
+    height: tree.children[0].geometry.branchLayout?.height ?? null,
+    drawable: pencil.allowed(tree),
+    trunk: recipe.branchSketch?.trunk ?? null,
+    branches: recipe.branchSketch?.branches ?? [],
+    sprays: recipe.branchSketch?.sprays?.length ?? 0,
+    pictures: Object.keys(pencil.reference ?? {}).filter((key) => key === 'front' || key === 'side'),
+  }),
+  draw: async ({ steps }, opts) => {
+    await modelAction(opts, async () => {
+      if (!pencil.allowed(tree)) throw Error('Select an upright woody tree or shrub first')
+      const traced = steps.some((step) => step?.do === 'crown' && step.shape === 'picture')
+      const picture = traced ? await pencil.outlines() : undefined
+      const branchSketch = drawTree(recipe.branchSketch, steps, { picture, girth: pencil.girth(recipe) })
+      await changeRecipe({ ...recipe, branchSketch })
+    })
+    const { branches = [], sprays = [] } = recipe.branchSketch ?? {}
+    return {
+      branches: branches.map(({ id, parent, t }) => ({ id, parent, t })),
+      sprays: sprays.length,
+      leaves: tree.stats.leaves,
+      triangles: tree.stats.triangles,
+    }
+  },
+  reference: async ({ remove, layers, compare, colours, ...pictures }) => {
+    if (remove) pencil.reference = undefined
+    const files = {}
+    for (const [side, url] of Object.entries(pictures)) {
+      const [head, body] = url.split(',')
+      const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0))
+      files[side] = new Blob([bytes], { type: head.slice(5, head.indexOf(';')) })
+    }
+    await pencil.setPictures(files)
+    const shown = Object.keys(pencil.reference ?? {}).filter((key) => key === 'front' || key === 'side')
+    if (!shown.length && (layers || compare || colours)) throw Error('Add a reference picture first.')
+    if (layers || compare || colours) await pencil.start()
+    if (layers) pencil.layers(layers)
+    if (colours) await pencil.recolour()
+    return {
+      pictures: shown,
+      ...(colours && { bark: recipe.bark, barkColours: recipe.barkColours, leaf: recipe.leaf, tips: recipe.tips }),
+      ...(compare && { match: await pencil.scores() }),
+    }
+  },
+  card: async ({ branch, view = 'side' }, opts) => {
+    await pencil.start()
+    let made
+    await modelAction(opts, async () => {
+      made = pencil.card(branch, view)
+      if (Object.keys(made.patch).length) await changeRecipe({ ...recipe, ...made.patch })
+    })
+    return { card: made.card, size: made.size, turn: made.turn }
+  },
   project: () => {
     if (grassEditor.state()) return { ground: grassEditor.state().settings }
     const project = snapshot()

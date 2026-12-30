@@ -86,6 +86,7 @@
         <div id="sceneDownloads">
           <h3>Scene export target</h3>
         </div>
+        <label id="bakeEffectsRow" class="assetOnly" title="Applies to GLB, glTF, FBX, USDZ, OBJ ZIP, LOD meshes and PBR textures" hidden><input id="bakeEffects" type="checkbox" />@Sparkles Include current effects in textures</label>
         <div class="exportColumns">
           <div class="assetOnly">
             <h3>3D models</h3>
@@ -95,7 +96,7 @@
             <button id="objFile" title="Single OBJ file without textures">@Box Wavefront mesh <em>.obj</em></button>
             <button id="obj" title="OBJ, MTL, textures and leaf mask">@Box Model + materials <em>OBJ ZIP</em></button>
             <h3>Rigging &amp; LODs</h3>
-            <button id="rig" aria-haspopup="dialog">@Waypoints Skeletal mesh <em>GLB / glTF</em></button>
+            <button id="rig" aria-haspopup="dialog">@Waypoints Skeletal mesh <em>GLB / glTF / FBX</em></button>
             <button id="bundle">@Layers2 LOD bundle <em>ZIP</em></button>
           </div>
           <div>
@@ -106,7 +107,7 @@
               <button id="roblox" aria-haspopup="dialog">@Boxes Roblox Studio <em>GLB / RBXMX</em></button>
               <button id="shaderWind">@Wind Shader wind <em>GLB + JS</em></button>
               <h3>Textures &amp; images</h3>
-              <button id="maps">@Images PBR textures <em>ZIP</em></button>
+              <button id="maps" title="Choose their orientation in Settings">@Images PBR textures <em>ZIP</em></button>
               <button id="atlas">@Layers2 Impostor atlas <em>ZIP</em></button>
               <button id="sprites" aria-haspopup="dialog">@LayoutGrid Sprite &amp; sheet <em>PNG / ZIP</em></button>
             </div>
@@ -115,6 +116,7 @@
             <button id="snap">@Camera Viewport <em>PNG</em></button>
           </div>
         </div>
+        <label id="colourTexturesRow" class="assetOnly" title="For programs that ignore vertex colours, such as Lumion. Applies to GLB, glTF, LOD meshes and PBR textures. FBX, USDZ and OBJ ZIP always do this."><input id="colourTextures" type="checkbox" />@Palette Plant colours in textures</label>
         <details id="exportMisc" class="assetOnly">
           <summary>@Boxes Misc @ChevronDown</summary>
           <div class="exportColumns">
@@ -214,6 +216,9 @@
           <p>Applies to GLB, glTF and engine plugins. Leaves at 100% use alpha cutout for depth and shadows. Lower values use BLEND in glTF.</p>
           <label class="cutoutSetting">Unity shader<select id="unityShader"><option value="standard">Standard</option><option value="graph">Shader Graph</option></select></label>
           <p>Standard works in Built-in, URP and HDRP projects. Shader Graph is for URP and opens in Unity’s graph editor. You can switch each tree in Unity later.</p>
+          <label class="cutoutSetting">PBR textures match<select id="mapLayout"><option value="obj">OBJ</option><option value="gltf">GLB, glTF and FBX</option></select></label>
+          <label class="cutoutSetting">Normal maps<select id="mapNormals"><option value="opengl">OpenGL (+Y)</option><option value="directx">DirectX (−Y)</option></select></label>
+          <p>For Export → PBR textures. Choose the format of the model you use the textures with. Blender and Unity read OpenGL normals, Unreal reads DirectX.</p>
           <button id="forest" type="button">@Trees Legacy Terrain @ChevronRight</button>
           <p id="preferencesStatus" role="status">Settings are saved in this browser.</p>
         </div>
@@ -405,6 +410,12 @@
                   <option value="pulses">Pulses &amp; oilseeds · 8</option>
                   <option value="fruiting">Fruiting crops · 8</option>
                   <option value="vegetables">Leaf &amp; root crops · 8</option>
+                </optgroup>
+                <optgroup label="Fruit and vegetables">
+                  <option value="produce">All fruit and vegetables · 40</option>
+                  <option value="fruits">Fruit · 14</option>
+                  <option value="vegetableFruits">Fruiting vegetables · 8</option>
+                  <option value="rootsHeads">Roots, bulbs and heads · 7</option>
                 </optgroup>
                 <optgroup label="Rocks">
                   <option value="rocks">All rocks · 25</option>
@@ -648,7 +659,7 @@
             <strong>Model effects</strong>
             <button id="effectClear" title="Clear all effects">@RotateCcw Clear</button>
           </div>
-          <p>Use Export → Sprite &amp; sheet to bake these effects.</p>
+          <p>Export can bake these effects into sprites and textures.</p>
           <div id="effectGroups"></div>
           <div class="effectRow effectActions">
             <button id="effectMotion">@Pause Pause</button>
@@ -656,7 +667,7 @@
           </div>
         </section>
         <div id="viewMenu" class="popover" hidden></div>
-        <div id="gizmo"></div>
+        <div id="gizmo" role="group" aria-label="View direction"></div>
         <button id="samples" hidden title="Pause or resume path tracing"></button>
         <div id="lightPanel" class="popover" hidden>
           <h3>Studio lighting</h3>
@@ -689,6 +700,7 @@
         <div id="pencilBar" role="group" aria-label="Branch tools" hidden>
           <button id="pencilDraw" title="Grow a branch (B)" aria-label="Draw mode">@PencilLine <span>Draw</span></button>
           <button id="pencilShape" title="Reshape drawn strokes (V)" aria-label="Shape mode">@Spline <span>Shape</span></button>
+          <button id="pencilSpray" title="Spray leaves or twigs onto wood (S)" aria-label="Spray mode">@SprayCan <span>Spray brush</span></button>
           <i></i>
           <button id="pencilWood" title="Show wood only (X)" aria-label="Show wood only">@EyeOff</button>
           <button id="pencilFrame" title="Frame tree (F)" aria-label="Frame tree">@Scan</button>
@@ -703,13 +715,23 @@
       <aside id="inspector">
         <h2 class="panelBar">@GripVertical Inspector</h2>
         <section id="branchEditor" aria-label="Draw branches" hidden>
-          <div class="pencilSection">
+          <nav id="pencilTabs" role="tablist" aria-label="Draw branches">
+            <button role="tab" data-tab="picture">@ImagePlus Picture</button>
+            <button role="tab" data-tab="branches">@GitBranch Branches</button>
+            <button role="tab" data-tab="crown">@TreeDeciduous Crown</button>
+            <button role="tab" data-tab="leaves">@Leaf Leaves</button>
+            <button role="tab" data-tab="bark">@Fingerprint Bark</button>
+            <button role="tab" data-tab="pieces">@Copy Pieces</button>
+          </nav>
+          <div class="pencilSection" id="pencilIntro">
             <h1>Draw branches</h1>
             <div id="pencilSpecies"></div>
             <button id="pencilNew">@Sprout Start from ground</button>
+            <button id="pencilAuto" title="Grow side branches and leaves on the trunk you draw" aria-pressed="false" hidden>@TreeDeciduous Automatic crown</button>
             <p id="pencilGuide"></p>
+            <p id="pencilKeys" hidden>Press G to move the ringed point, then X, Y or Z to follow one axis. Add Shift to leave that axis out. Type a distance in metres if you like.</p>
           </div>
-          <div class="pencilSection" id="pencilReference">
+          <div class="pencilSection" id="pencilReference" data-tab="picture">
             <div class="pencilHeading">
               <strong>Reference image</strong>
               <button id="referenceAdd">@ImagePlus Add image</button>
@@ -729,6 +751,15 @@
               <div class="referenceRow" role="group" aria-label="Reference image">
                 <button id="referenceBehind">Behind tree</button>
                 <button id="referenceAbove">In front</button>
+                <button id="referenceSplit" title="Wood behind the tree and leaves in front of it">By colour</button>
+              </div>
+              <div id="referenceLayers" hidden>
+                <div class="referenceRow" id="referenceShow" role="group" aria-label="Picture layers">
+                  <button data-layer="both">Both layers</button>
+                  <button data-layer="wood">Wood</button>
+                  <button data-layer="leaves">Leaves</button>
+                </div>
+                <label title="Move the line between wood and leaves">Leaf colours<input id="referenceBias" type="range" min="-1" max="1" step="0.05" aria-label="Leaf colours" /><output></output></label>
               </div>
               <label>Opacity<input id="referenceOpacity" type="range" min="0.05" max="1" step="0.05" aria-label="Image opacity" /><output></output></label>
               <label>Height<input id="referenceSize" type="range" min="0.2" max="5" step="0.01" aria-label="Image height" /><output></output></label>
@@ -737,9 +768,95 @@
                 <button id="referenceFlip" title="Mirror picture" aria-label="Mirror picture">@FlipVertical2</button>
                 <button id="referenceRemove" title="Remove picture" aria-label="Remove picture">@Trash2</button>
               </div>
+              <div class="referenceRow">
+                <button id="referenceCompare" title="Show where the tree differs from the picture" aria-pressed="false">@Blend Heat map</button>
+                <button id="referenceColours" title="Give the bark and the leaves the colours of the picture">@Pipette Match colours</button>
+              </div>
+              <div id="compareResult" hidden>
+                <div id="compareParts" class="referenceRow" role="group" aria-label="Match with the picture">
+                  <button data-part="all">Outline <strong></strong></button>
+                  <button data-part="wood">Wood <strong></strong></button>
+                  <button data-part="leaves">Leaves <strong></strong></button>
+                </div>
+                <p id="compareKey"><i class="missing"></i><span>Missing</span><i class="extra"></i><span>Too much</span><i class="same"></i><span>Match</span></p>
+              </div>
             </div>
           </div>
-          <div class="pencilSection" id="pencilBrush">
+          <div class="pencilSection" id="stencilPanel" data-tab="crown">
+            <div class="pencilHeading"><strong>Crown shape</strong><button id="pencilRegrow" title="Grow another crown in this shape">@Shuffle Vary</button></div>
+            <div id="stencilShapes" role="group" aria-label="Crown shape"></div>
+            <div id="stencilControls" hidden>
+              <div id="stencilFields"></div>
+              <div id="stencilLeaves" class="referenceRow" role="group" aria-label="Foliage">
+                <button data-foliage="1">With leaves</button>
+                <button data-foliage="0">Branches only</button>
+              </div>
+            </div>
+          </div>
+          <div class="pencilSection" id="sprayPanel" data-tab="leaves" hidden>
+            <div class="pencilHeading"><strong>Spray brush</strong><button id="pencilUnspray">@Trash2 Remove all</button></div>
+            <div id="sprayKinds" role="group" aria-label="Spray brush">
+              <button data-spray="leaves">Leaves</button>
+              <button data-spray="twigs">Bare twigs</button>
+              <button data-spray="erase">Erase</button>
+            </div>
+            <div id="sprayFields"></div>
+          </div>
+          <div class="pencilSection" id="leafOne" data-tab="leaves">
+            <div class="pencilHeading"><strong id="leafOneName"></strong></div>
+            <div id="leafOneFields" class="lookFields"></div>
+          </div>
+          <div class="pencilSection" id="leafAll" data-tab="leaves">
+            <div class="pencilHeading"><strong>All leaves</strong></div>
+            <div id="leafFields" class="lookFields"></div>
+          </div>
+          <div class="pencilSection" data-tab="bark">
+            <div class="pencilHeading"><strong>Bark</strong></div>
+            <div id="barkFields" class="lookFields"></div>
+          </div>
+          <div class="pencilSection" data-tab="bark">
+            <div class="pencilHeading"><strong>Trunk form</strong></div>
+            <div id="trunkFormFields" class="lookFields"></div>
+          </div>
+          <div class="pencilSection" data-tab="bark">
+            <div class="pencilHeading"><strong id="barkFootName">Foot of the trunk</strong></div>
+            <div id="barkFootFields" class="lookFields"></div>
+          </div>
+          <div class="pencilSection" data-tab="bark">
+            <div class="pencilHeading"><strong id="barkPatchName">Patches</strong></div>
+            <div id="barkPatchFields" class="lookFields"></div>
+          </div>
+          <div class="pencilSection" data-tab="pieces">
+            <div class="pencilHeading"><strong id="pieceFrom"></strong></div>
+            <p id="pieceHelp">Pick a branch with Shape first. Then save it here with everything that grows on it.</p>
+            <div class="pieceRow">
+              <button id="pieceSave">@GitBranch Save branch</button>
+              <button id="pieceCard" title="Take a picture of this branch from where you look now, and use it as a flat card">@Layers2 Make card</button>
+              <button id="pieceClose" title="Zoom in on this branch">@Maximize Close-up</button>
+            </div>
+          </div>
+          <div class="pencilSection" data-tab="pieces">
+            <div class="pencilHeading"><strong>Saved pieces</strong></div>
+            <p id="pieceEmpty">Saved branches and cards stay in this browser. Use them on any tree.</p>
+            <div id="pieceList"></div>
+            <div id="piecePlace" hidden>
+              <p>Click wood to place it. Drag to aim, scroll while dragging to turn it. Esc stops.</p>
+              <div id="pieceFields">
+                <label>Size <input id="piece-size" type="range" min="0.2" max="4" step="0.05" aria-label="Piece size"><output></output></label>
+                <label>Turn <input id="piece-turn" type="range" min="-180" max="180" step="5" aria-label="Piece turn"><output></output></label>
+              </div>
+              <div class="pieceRow">
+                <button id="piece-flip" aria-pressed="false">@FlipHorizontal2 Mirror</button>
+                <button id="piece-vary" aria-pressed="true" title="Turn and size every copy a little differently">@Shuffle Vary</button>
+              </div>
+              <button id="pieceEverywhere" title="Use this card for every twig of the tree">@TreeDeciduous Use on every twig</button>
+              <div class="pieceRow">
+                <input id="pieceName" type="text" maxlength="40" aria-label="Piece name">
+                <button id="pieceDelete">Delete</button>
+              </div>
+            </div>
+          </div>
+          <div class="pencilSection" id="pencilBrush" data-tab="branches">
             <div class="pencilHeading"><strong>Next stroke</strong><span id="pencilUnits"></span></div>
             <div id="pencilPresets" role="group" aria-label="Branch brush">
               <button data-brush="leafy">@TreeDeciduous Leafy</button>
@@ -747,20 +864,55 @@
               <button data-brush="bare">@Spline Bare</button>
             </div>
           </div>
-          <div id="pencilDetail" class="pencilSection">
+          <div class="pencilSection" id="pencilStart" data-tab="branches">
+            <div class="pencilHeading"><strong>Start new branches on</strong></div>
+            <div id="pencilHosts" role="group" aria-label="Start new branches on">
+              <button data-host="near" title="Start on the wood closest to you">Nearest wood</button>
+              <button data-host="trunk" title="Start on the trunk, also behind other limbs">Trunk</button>
+            </div>
+          </div>
+          <div class="pencilSection" id="pencilSymmetry" data-tab="branches">
+            <div class="pencilHeading"><strong>Symmetry</strong></div>
+            <div id="pencilModes" role="group" aria-label="Symmetry">
+              <button data-mode="off" title="Draw single branches">Off</button>
+              <button data-mode="mirror" title="Repeat each new branch on the other side of its stem">Mirror</button>
+              <button data-mode="fan" title="Repeat each new branch around its stem">Fan out</button>
+            </div>
+            <div id="pencilSpread" hidden>
+              <label>Branches<input id="pencilCopies" type="range" min="2" max="12" step="1" aria-label="Branches in the fan"><output></output></label>
+              <label>Spread<input id="pencilAngle" type="range" min="20" max="360" step="5" aria-label="Spread of the fan"><output></output></label>
+            </div>
+          </div>
+          <div id="pencilDetail" class="pencilSection" data-tab="branches">
             <div class="pencilHeading">
               <strong id="pencilSelected">Brush settings</strong>
               <button id="pencilDeselect">@Plus New stroke</button>
             </div>
+            <button id="pencilPoints" title="Edit the control points of this branch (P)" aria-pressed="false">@Spline Edit points</button>
+            <div id="pencilPoint" hidden>
+              <div class="pencilHeading"><strong id="pencilPointName"></strong><span id="pencilPointCount"></span></div>
+              <div id="pencilKinds" role="group" aria-label="Curve at this point">
+                <button data-kind="auto" title="The curve sets the handles">Automatic</button>
+                <button data-kind="smooth" title="Both handles stay on one line">Smooth</button>
+                <button data-kind="free" title="Each handle turns on its own">Corner</button>
+              </div>
+              <div id="pencilPointActions">
+                <button id="pencilAddPoint" title="Add a point next to this one">@Plus Add point</button>
+                <button id="pencilLockPoint" title="Keep this point in place (L)" aria-pressed="false">@LockOpen Lock</button>
+                <button id="pencilRemovePoint" title="Remove this point (Delete)" aria-label="Remove point">@Trash2</button>
+              </div>
+            </div>
             <div id="pencilFields"></div>
             <button id="pencilCrown">@TreeDeciduous Grow crown</button>
             <div id="pencilActions">
-              <button id="pencilWhorl" title="Add two rotated copies of the entire fork around its parent">@Rotate3d Fan out</button>
-              <button id="pencilVary" title="Regrow the side shoots">@Shuffle Vary</button>
+              <button id="pencilMirror" title="Copy this branch to the other side of its stem">@FlipHorizontal2 Mirror</button>
+              <button id="pencilWhorl" title="Copy this branch around its stem with the number and spread under Symmetry">@Rotate3d Fan out</button>
               <button id="pencilCut" title="Cut this branch and its children (Delete)" aria-label="Cut branch">@Trash2</button>
+              <button id="pencilVary" title="Regrow the side shoots">@Shuffle Vary</button>
+              <button id="pencilUnlink" title="Edit the copies of this branch on their own">@Unlink Unlink</button>
             </div>
           </div>
-          <div class="pencilSection" id="pencilTree">
+          <div class="pencilSection" id="pencilTree" data-tab="branches">
             <div class="pencilHeading"><strong>Drawn branches</strong><span id="pencilCount"></span></div>
             <div id="pencilList"></div>
           </div>
@@ -926,7 +1078,7 @@
           <label>Direction<input id="rigDirection" type="range" min="0" max="360" step="5" value="0" /><output for="rigDirection"></output></label>
           <label title="Contact radius as a percentage of plant height">Push radius<input id="rigRadius" type="range" min="5" max="70" value="28" /><output for="rigRadius"></output></label>
           <div class="rigFile">
-            <label>File format<select id="rigFormat"><option value="glb">GLB</option><option value="gltf">glTF</option></select></label>
+            <label>File format<select id="rigFormat"><option value="glb">GLB</option><option value="gltf">glTF</option><option value="fbx">FBX</option></select></label>
             <label><input id="rigClip" type="checkbox" checked />Include wind loop <span id="rigDuration"></span></label>
             <p>Exports one skinned model. Instance placement and contact stay in the preview.</p>
             <div id="rigError" role="alert" hidden></div>

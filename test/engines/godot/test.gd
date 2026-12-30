@@ -29,6 +29,9 @@ func run():
 			var data: Array = part.mesh.surface_get_arrays(0)
 			tris += data[Mesh.ARRAY_INDEX].size()/3
 			check(data[Mesh.ARRAY_TANGENT].size()==4*data[Mesh.ARRAY_VERTEX].size(),"Tangents")
+			check(data[Mesh.ARRAY_TEX_UV].size()==data[Mesh.ARRAY_VERTEX].size(),"UVs")
+			check(absf(data[Mesh.ARRAY_NORMAL][0].length()-1.)<.01,"Normals")
+			check(part.mesh.get_aabb().size.y>1. and part.mesh.get_aabb().size.y<20.,"Size")
 			if part.name=="leaf":
 				check(data[Mesh.ARRAY_CUSTOM0].has(255),"Missing flutter weights")
 			var material = part.mesh.surface_get_material(0)

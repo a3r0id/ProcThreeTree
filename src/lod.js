@@ -2,12 +2,27 @@ import { shadeGeometry } from './shader/bake.js'
 import { mountPoint } from './attachments.js'
 import { sortLeafDraw } from './leaf-opacity.js'
 import { leafWind, wispGrid } from './leaf-wind.js'
-import { isOrgan, proceduralModel, reducedLeafWriter } from './leaf-transforms.js'
+import { isOrgan, isPlacedCard, proceduralModel, reducedLeafWriter } from './leaf-transforms.js'
 import * as T from 'three'
-import { isPatchMesh, cardLayouts, plantKind } from './plants/catalog.js'
-import { cardGeometry } from './grow.js'
+import { isFarmCrop, isPatchMesh, cardLayouts, plantKind } from './plants/catalog.js'
+import { cardGeometry, lightCrop } from './grow.js'
 import { seasonalRecipe } from './phenology.js'
 import { createImpostor, impostorSystems } from './impostor.js'
+
+// Crops keep solid stems and fruit until they are small on screen. Reduce a
+// second mesh, whose leaves are cards, and leave the crossed pictures for last.
+const lightGrids = new WeakMap()
+function cropGrids(tree, factor) {
+  if (factor < 0.011 || !isFarmCrop(tree.recipe.species) || !isPatchMesh(tree.recipe) || !tree.stats.leaves) return null
+  let grids = lightGrids.get(tree)
+  if (!grids) {
+    const { foliage } = lightCrop(seasonalRecipe(tree.recipe))
+    grids = { patches: foliage.lodGrids, share: tree.stats.triangles / (foliage.index.count / 3) }
+    foliage.dispose()
+    lightGrids.set(tree, grids)
+  }
+  return grids
+}
 
 // A reduced twig can lose its arch, or disappear altogether on Mobile.
 // Keep sprays and sparse shrub flowers attached to the surviving fork.
@@ -126,6 +141,7 @@ function grids(tree, factor, emit, emitLeaf) {
       : null
   const supports = emit && crown.userData?.epiphytes ? [] : null
   const step = Math.sqrt(factor)
+  const frondStrip = crown.userData?.frondStrip
   // Distant levels drop the fine shoots and simplify every fork. Do so branch by
   // branch in a narrow band, for the same reason as the folded blades below.
   const near = (factor - 0.029) * 1000
@@ -184,6 +200,8 @@ function grids(tree, factor, emit, emitLeaf) {
         h = level === 1 ? Math.max(6, h + (h % 2)) : Math.max(3, h)
         w = Math.max(4, w - (w % 2))
       }
+      // The stalk of a frond card keeps the bends of the strip that it carries.
+      if (frondStrip && level === 1) h = Math.min(rows, Math.max(h, 8))
       if (supports && level === 1) supports[i / 3] = { h, w }
       if (anchors) anchors.paths[i / 3] = { start, rows, cols, h }
       grid(start, rows, cols, h, w, 1, undefined, undefined, tipCaps?.[i / 3], stations, tipFace)
@@ -194,7 +212,8 @@ function grids(tree, factor, emit, emitLeaf) {
   vertices = triangles = 0
   const total =
     isPatchMesh(tree.recipe) && tree.stats.leaves ? cardLayouts[tree.recipe.planes] : tree.stats.leaves
-  function patchesAt(offset, first, end, translation, host, patches = crown.lodGrids) {
+  const crop = cropGrids(tree, factor)
+  function patchesAt(offset, first, end, translation, host, patches = crown.lodGrids, scale = step) {
     // Thin small details at mobile distances. Closed stems still need three sides,
     // and an arched blade or sphere needs a middle row to retain its silhouette.
     const sampling = factor < 0.009 ? 0.48 : factor < 0.065 ? 0.7 : 1
@@ -204,17 +223,17 @@ function grids(tree, factor, emit, emitLeaf) {
         flags = patches[k + 2]
       if (flags & wispGrid) {
         // Too small to simplify, so hairs drop out evenly and the rest widen.
-        const [keep, scale] =
+        const [keep, widen] =
           factor < 0.009 ? [0.14, 1.5] : factor < 0.065 ? [0.3, 1.38] : factor < 0.3 ? [0.58, 1.16] : [1, 1]
         if (((k / 3) * 0.61803398875) % 1 < keep) {
-          grid(offset, rows, cols, factor < 0.065 ? 1 : Math.min(rows, 2), cols, scale, undefined, translation)
+          grid(offset, rows, cols, factor < 0.065 ? 1 : Math.min(rows, 2), cols, widen, undefined, translation)
           if (host) leaves++
         }
       } else if (!(flags & 4096) || factor >= 0.065) {
         const minRows = Math.max(2, Math.round(((flags >> 6) & 63) * sampling))
         const minCols = Math.max(flags & 8192 ? 3 : 1, Math.floor((flags & 63) * sampling))
-        const h = Math.min(rows, Math.max(minRows, Math.round(rows * step)))
-        const w = Math.min(cols, Math.max(minCols, Math.round(cols * step)))
+        const h = Math.min(rows, Math.max(minRows, Math.round(rows * scale)))
+        const w = Math.min(cols, Math.max(minCols, Math.round(cols * scale)))
         grid(offset, rows, cols, h, w, 1, undefined, translation)
         if (host) leaves++
       }
@@ -223,6 +242,9 @@ function grids(tree, factor, emit, emitLeaf) {
   }
   if (tree.recipe.asset === 'nature') {
     patchesAt(0, 0, crown.lodGrids.length, null, true)
+  } else if (crop) {
+    patchesAt(0, 0, crop.patches.length, null, false, crop.patches, Math.sqrt(Math.min(1, factor * crop.share)))
+    leaves = tree.stats.leaves
   } else if (tree.recipe.planes) {
     // A single card is already two triangles. Retain the cross at range
     // before dropping to a single plane in the lowest mobile level.
@@ -238,7 +260,8 @@ function grids(tree, factor, emit, emitLeaf) {
     // more pairs avoids compensating with oversized, isolated blades.
     const paired = crown.userData.pairedLeaflets
     const cards = crown.userData.branchCards
-    const loose = cards && plantKind[tree.recipe.species] === 'shrub'
+    // A frond strip starts some way up its stalk. Snapping it to the foot would pull it off.
+    const loose = cards && (frondStrip || plantKind[tree.recipe.species] === 'shrub')
     const faces = crown.index?.array
     // The Traveller’s Tree has one broad paddle at the end of each
     // stalk. Dropping blades here leaves a fan of bare petioles.
@@ -250,11 +273,12 @@ function grids(tree, factor, emit, emitLeaf) {
             1,
             paired || cards ? factor ** 0.27 * 1.65 : rosette ? factor ** 0.34 * 1.12 : factor ** 0.65 * 1.3,
           )
-    const h = Math.max(fan ? 2 : 1, Math.round(rows * step))
-    const w = fan ? Math.max(6, Math.round(cols * step)) : factor > 0.348 ? 2 : 1
+    const h = Math.max(fan ? 2 : frondStrip ? 4 : 1, Math.round(rows * step))
+    // The wings of a frond hang down from the stalk. Without its middle the strip would drop off it.
+    const w = fan ? Math.max(6, Math.round(cols * step)) : factor > 0.348 || frondStrip ? 2 : 1
     // Flattening every folded blade at once would skip a third of the triangle
     // range. Change them one by one in a narrow band.
-    const folded = fan ? 1 : (factor - 0.348) * 500
+    const folded = fan || frondStrip ? 1 : (factor - 0.348) * 500
     // Compensate projected area as sprays are thinned. Limit enlargement
     // at the last two levels to keep individual cards inside the crown.
     const scale = Math.min(rosette ? 1.24 : 2.52, keep ** -0.43)
@@ -264,14 +288,17 @@ function grids(tree, factor, emit, emitLeaf) {
       const sample = paired || cards === 'crossed' ? Math.floor(i / 2) : i
       // Sampling at the same angle as the rosette spiral keeps just
       // one wedge of each tuft. Use an independent sequence instead.
-      if ((sample * (rosette ? 0.754877666 : 0.61803398875)) % 1 >= keep) continue
+      // A card placed by hand stands for a whole branch, so no level loses it.
+      const placed = isPlacedCard(crown.leafFrames, i)
+      if (!placed && (sample * (rosette ? 0.754877666 : 0.61803398875)) % 1 >= keep) continue
+      const grow = placed ? 1 : scale
       const support = loose ? undefined : anchors?.at(i), shift = loose ? anchors?.shift(i) : undefined
       // Most flowers are wound the other way round, to face the way their light points.
       // In a thinned head the backs show too. Level their light, or they would go dark.
       const bloom = emit && isOrgan(crown.leafFrames, i) && { flip: faces?.[i * 6 * rows * cols] === i * stride + 1, level }
       const width = w === 2 && folded < 1 && (i * 0.7548776662) % 1 >= folded ? 1 : w
-      grid(i * stride, rows, cols, h, width, scale, support, shift, 0, undefined, undefined, bloom)
-      emitLeaf?.(i, scale, support, shift)
+      grid(i * stride, rows, cols, h, width, grow, support, shift, 0, undefined, undefined, bloom)
+      emitLeaf?.(i, grow, support, shift)
       leaves++
     }
     // Dogwood cymes follow the blade grids: stalk, then five pedicel/drupes.
@@ -307,7 +334,7 @@ function grids(tree, factor, emit, emitLeaf) {
   return {
     bark,
     leaf: { triangles, vertices },
-    stats: { triangles: bark.triangles + triangles, leaves },
+    stats: { triangles: bark.triangles + triangles, leaves, ...(crop && { solid: true }) },
   }
 }
 
@@ -404,7 +431,9 @@ export function createMeshLOD(tree, factor) {
   const bark = writer(tree.children[0].geometry, counts.bark, tree.recipe.asset === 'rock')
   // Detailed petals are not a regular card grid. Reconstruct the patch
   // from its seed and use the cutouts in the same material.
-  const cards = isPatchMesh(tree.recipe) ? cardGeometry(seasonalRecipe(tree.recipe)) : null
+  const cards = isPatchMesh(tree.recipe)
+    ? (cropGrids(tree, factor) ? lightCrop : cardGeometry)(seasonalRecipe(tree.recipe))
+    : null
   if (cards && tree.recipe.shader) shadeGeometry(tree.recipe.shader, cards)
   if (cards) leafWind(cards.foliage, cards.leaves, tree.recipe)
   const leaf = writer(cards?.foliage ?? tree.children[1].geometry, counts.leaf)

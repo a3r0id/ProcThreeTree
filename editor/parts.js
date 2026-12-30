@@ -3,6 +3,7 @@ import { geometryKeys, leafMapKeys, barkMapKeys, cutMapKeys } from '../src/desig
 import { cutEnds, cutSize } from '../src/cut-wood.js'
 import { conditionMaterial } from '../src/conditions.js'
 import { autumnMix } from '../src/autumn.js'
+import { nature } from '../src/nature/catalog.js'
 import { growthParameters } from '../src/growth.js'
 import * as T from 'three'
 import { meshAtlas, usesBranchCards } from '../src/plants/catalog.js'
@@ -53,6 +54,17 @@ const natureFields = {
   geometry: 'species detail seed variant spread lean height variation leaf tips'.split(' '),
   leaf: 'species seed resolution roughness veins'.split(' '),
 }
+// The skin of a cactus carries its colours, and both parts share its areoles.
+const cactusFields = {
+  geometry: [...natureFields.geometry, 'weathering', 'spines'],
+  leaf: [...natureFields.leaf, 'leaf', 'tips', 'weathering', 'spines'],
+}
+// Settings of fruit and vegetables. Skin, flesh and mesh follow the same outline.
+const produceShape = 'length girth taper shoulder bow bumps tail ageing produceCut cutAt cutSize'.split(' ')
+const produceFields = {
+  geometry: [...natureFields.geometry, ...produceShape, 'stem', 'hairs'],
+  leaf: [...natureFields.leaf, ...produceShape, 'dirt', 'leaf', 'tips', 'variant', 'variation'],
+}
 // End grain has a part of its own, so sliders for bark or height leave it alone.
 export const parts = [...Object.keys(fields), 'cut']
 // Workers need the original layer targets to select the atlas, not their pixel data.
@@ -63,7 +75,7 @@ export function workerRecipe({ paint, ...source }) {
 }
 function imageKey(part, { images, stemCount }) {
   if (!images || part === 'geometry') return ''
-  const sets = part === 'leaf' ? [images.leaf, images.card, stemCount && images.bark] : [!stemCount && images.bark]
+  const sets = part === 'leaf' ? [images.leaf, images.card, images.card2, images.card3, stemCount && images.bark] : [!stemCount && images.bark]
   return sets.some(Boolean) ? '|images:' + JSON.stringify(sets) : ''
 }
 
@@ -100,7 +112,8 @@ function sourceKey(part, recipe) {
         : [...natureFields.leaf, ...leafMapKeys, 'leaf', 'tips']
       return 'bamboo|' + keys.map((key) => recipe[key]).join('|')
     }
-    return 'nature|' + natureFields[part].map((k) => recipe[k]).join('|')
+    const keys = recipe.spines ? cactusFields : nature[recipe.species].kind === 'produce' ? produceFields : natureFields
+    return 'nature|' + keys[part].map((k) => recipe[k]).join('|')
   }
   if (part === 'bark' && recipe.planes) return 'cutout'
   recipe = growthParameters(recipe)
@@ -134,6 +147,8 @@ function sourceKey(part, recipe) {
     (recipe.epiphytes && part !== 'bark'
       ? '|mounts' + (part === 'geometry' ? JSON.stringify(recipe.epiphytes) : '')
       : '') +
+    (recipe.cords && part === 'geometry' ? '|cords' + JSON.stringify(recipe.cords) : '') +
+    (recipe.barkColours && part === 'geometry' ? '|bark' + JSON.stringify(recipe.barkColours) + recipe.bark : '') +
     (recipe.deadStubs && part === 'geometry' ? '|stubs' + JSON.stringify(recipe.deadStubs) : '') +
     (recipe.rootSite && part === 'geometry' ? '|site' + JSON.stringify(recipe.rootSite) : '')
   )
@@ -165,11 +180,12 @@ export function packGeometry(g, transfer) {
   }
 }
 
-export function packMaps(maps, transfer) {
+export function packMaps(maps, transfer, part) {
   const data = {}
   for (const [name, texture] of Object.entries(maps)) data[name] = transfer(texture.image.data)
   if (maps.albedo.mipmaps.length)
     data.mips = maps.albedo.mipmaps.slice(1).map((mip) => transfer(mip.data))
+  if (part === 'leaf' && maps.albedo.wrapS === T.RepeatWrapping) data.repeat = true
   return data
 }
 
@@ -187,7 +203,7 @@ export function prepare(part, recipe) {
     }
   }
   const maps = generateMaps(recipe, part)
-  return { data: maps && packMaps(maps, transfer), buffers }
+  return { data: maps && packMaps(maps, transfer, part), buffers }
 }
 
 export function hydrate(part, recipe, data) {

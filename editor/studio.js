@@ -42,11 +42,13 @@ export function frame(tree, camera, aspect = 1, span = 0, figure) {
     tree.recipe?.asset === 'nature'
       ? extent.x + extent.z > extent.y * 2.4
         ? 0.71
-        : ['tube', 'barrelSponge'].includes(nature[tree.recipe.species].form)
-          ? 0.49
-          : ['fungus', 'cactus', 'herb', 'ornamental'].includes(nature[tree.recipe.species].kind)
-            ? 0.34
-            : 0.19
+        : nature[tree.recipe.species].kind === 'produce'
+          ? 0.5
+          : ['tube', 'barrelSponge'].includes(nature[tree.recipe.species].form)
+            ? 0.49
+            : ['fungus', 'cactus', 'herb', 'ornamental'].includes(nature[tree.recipe.species].kind)
+              ? 0.34
+              : 0.19
       : tree.recipe?.asset === 'rock'
         ? 0.58
         : lowPlant
@@ -226,13 +228,14 @@ export function createScaleFigure(scene, url, invalidate) {
   }
 }
 
+export const axisColors = ['#d96c59', '#329565', '#4987bf']
 export function axes(camera, placeButton) {
   const inverse = camera.quaternion.clone().invert()
   const items = ['X', 'Y', 'Z'].map((axis, i) => {
     const v = new T.Vector3().setComponent(i, 1).applyQuaternion(inverse)
     const x = 38 + v.x * 27,
       y = 38 - v.y * 27,
-      c = ['#d96c59', '#329565', '#4987bf'][i]
+      c = axisColors[i]
     placeButton?.(i, x / 76, y / 76, v.z)
     return {
       z: v.z,

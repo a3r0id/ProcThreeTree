@@ -30,6 +30,7 @@ const entry =
   process.env.ENTRY ||
   (process.argv.includes('--paint') && 'test/paint-gpu.js') ||
   (process.argv.includes('--brush') && 'test/brush-gpu.js') ||
+  (process.argv.includes('--card-light') && 'test/card-light-gpu.js') ||
   (process.argv.includes('--bc3') && 'test/bc3-gpu.js') ||
   (process.argv.includes('--impostor-features') && 'test/impostor-features.js') ||
   (process.argv.includes('--impostor-strips') && 'test/impostor-strips.js') ||
@@ -38,6 +39,7 @@ const entry =
   (process.argv.includes('--forest-export') && 'test/forest-export.js') ||
   (process.argv.includes('--rig') && 'test/rig.js') ||
   (process.argv.includes('--roundtrip') && 'test/roundtrip.js') ||
+  (process.argv.includes('--textures') && 'test/export-textures.js') ||
   (process.argv.includes('--whole-plants') && 'test/whole-plants.js') ||
   (process.argv.includes('--advanced') && 'test/atlas-render.js') ||
   (process.argv.includes('--conditions') && 'test/conditions.js') ||
@@ -49,6 +51,7 @@ const bundle = (
     entryPoints: [entry],
     bundle: true,
     write: false,
+    loader: { '.glsl': 'text', '.css': 'empty' },
     define: {
       'process.env.THUMBS': JSON.stringify(process.env.THUMBS || ''),
       'process.env.EXPORT_SHARD': JSON.stringify(

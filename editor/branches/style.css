@@ -15,15 +15,15 @@ body.drawing .top > :not(.mobile) {
   display: none;
 }
 #branchInk,
-#referenceLayer {
+.referenceLayer {
   pointer-events: none;
 }
-#referenceLayer {
+.referenceLayer {
   position: absolute;
   inset: 0;
   overflow: hidden;
 }
-#referenceLayer img {
+.referencePicture {
   position: absolute;
   left: 0;
   top: 0;
@@ -138,6 +138,14 @@ body.drawing #viewport canvas.pencilShape {
 }
 #pencilBar [aria-pressed='true'],
 #pencilPresets [aria-pressed='true'],
+#pencilPoints[aria-pressed='true'],
+#pencilKinds [aria-pressed='true'],
+#pencilHosts [aria-pressed='true'],
+#pencilModes [aria-pressed='true'],
+#sprayKinds [aria-pressed='true'],
+#stencilShapes [aria-pressed='true'],
+#pencilAuto[aria-pressed='true'],
+#pencilLockPoint[aria-pressed='true'],
 #pencilList [aria-pressed='true'] {
   color: var(--accent);
   background: var(--soft);
@@ -158,6 +166,7 @@ body.drawing #viewport canvas.pencilShape {
 }
 #pencilSpecies,
 #pencilGuide,
+#pencilKeys,
 .pencilHeading span,
 #pencilList small {
   color: var(--muted);
@@ -167,9 +176,56 @@ body.drawing #viewport canvas.pencilShape {
 #pencilSpecies {
   margin: 3px 0 13px;
 }
-#pencilGuide {
+#pencilGuide,
+#pencilKeys {
   margin: 8px 0 0;
   text-wrap: pretty;
+}
+@media (pointer: coarse) {
+  #pencilKeys {
+    display: none;
+  }
+}
+#pencilHint > :not(:empty) + * {
+  margin-left: 10px;
+}
+#pencilHint small {
+  color: var(--muted);
+}
+#pencilMove {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+#pencilMove b {
+  display: inline-block;
+  min-width: 17px;
+  margin-left: 5px;
+  border-radius: 9px;
+  background: var(--axis);
+  color: #fff;
+  font-size: 10px;
+  line-height: 17px;
+  text-align: center;
+}
+#pencilMove b:first-child {
+  margin-left: 0;
+}
+#pencilMove [data-axis='0'] {
+  --axis: #d96c59;
+}
+#pencilMove [data-axis='1'] {
+  --axis: #329565;
+}
+#pencilMove [data-axis='2'] {
+  --axis: #4987bf;
+}
+/* The caret after a typed number. */
+#pencilMove i {
+  display: inline-block;
+  width: 1px;
+  height: 1em;
+  margin: 0 0 -2px 1px;
+  background: currentColor;
 }
 #branchEditor button {
   font-size: 12px;
@@ -206,12 +262,24 @@ body.drawing #viewport canvas.pencilShape {
   width: 14px;
 }
 #pencilPresets,
+#pencilHosts,
+#pencilModes,
+#sprayKinds,
+#pencilKinds,
+#pencilPointActions,
 #pencilActions {
   display: grid;
   gap: 6px;
   grid-template-columns: repeat(3, 1fr);
 }
 #pencilPresets button,
+#pencilHosts button,
+#pencilModes button,
+#sprayKinds button,
+#stencilShapes button,
+#pencilAuto,
+#pencilPoints,
+#pencilPoint button,
 #pencilActions button {
   border: 1px solid var(--line);
 }
@@ -229,6 +297,33 @@ body.drawing #viewport canvas.pencilShape {
   width: 22px;
   height: 22px;
 }
+#pencilPoints {
+  width: 100%;
+  margin-bottom: 8px;
+}
+#pencilPoint {
+  margin: 4px 0 14px;
+}
+#pencilPointActions {
+  grid-template-columns: 1fr 1fr 38px;
+  margin-top: 6px;
+}
+#pencilPoint button {
+  padding-inline: 6px;
+}
+#pencilPoint button:disabled {
+  opacity: 0.45;
+}
+#pencilPoints[aria-pressed='true'],
+#pencilKinds [aria-pressed='true'],
+#pencilHosts [aria-pressed='true'],
+#pencilModes [aria-pressed='true'],
+#sprayKinds [aria-pressed='true'],
+#stencilShapes [aria-pressed='true'],
+#pencilAuto[aria-pressed='true'],
+#pencilLockPoint[aria-pressed='true'] {
+  border-color: var(--accent);
+}
 #pencilActions {
   grid-template-columns: 1fr 1fr 38px;
   margin-top: 10px;
@@ -241,6 +336,11 @@ body.drawing #viewport canvas.pencilShape {
   color: #c04125;
 }
 #pencilFields label,
+#pencilSpread label,
+#sprayFields label,
+#pieceFields label,
+.lookFields label,
+#stencilFields label,
 #referenceControls label {
   display: grid;
   grid-template-columns: 76px minmax(36px, 1fr) 43px;
@@ -255,12 +355,22 @@ body.drawing #viewport canvas.pencilShape {
   cursor: default;
 }
 #pencilFields input,
+#pencilSpread input,
+#sprayFields input,
+#pieceFields input,
+.lookFields input[type='range'],
+#stencilFields input,
 #referenceControls input {
   width: 100%;
   min-width: 0;
   accent-color: var(--accent);
 }
 #pencilFields output,
+#pencilSpread output,
+#sprayFields output,
+#pieceFields output,
+.lookFields output,
+#stencilFields output,
 #referenceControls output {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -395,4 +505,232 @@ body.drawing #busy {
   #pencilBar button {
     padding-inline: 4px;
   }
+}
+
+#pencilAuto {
+  width: 100%;
+  margin: 8px 0;
+}
+#pencilSpread {
+  margin-top: 6px;
+}
+#stencilShapes {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+}
+#branchEditor #stencilShapes button {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 54px;
+  transition: none;
+  padding: 4px 0;
+  font-size: 11px;
+}
+#stencilShapes svg {
+  width: 24px;
+  height: 24px;
+}
+#stencilFields,
+#sprayFields {
+  margin-top: 8px;
+}
+#stencilLeaves {
+  margin: 8px 0 0;
+}
+#branchEditor #pencilRegrow,
+#branchEditor #pencilUnspray {
+  min-height: 25px;
+  padding: 2px 6px;
+  color: var(--accent);
+}
+
+#pencilTabs {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+  padding: 6px 8px;
+  background: var(--base);
+  border-bottom: 1px solid var(--line);
+}
+#branchEditor #pencilTabs button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 2px 5px;
+  font-size: 10.5px;
+  border: 0;
+  background: none;
+}
+#branchEditor #pencilTabs [aria-selected='true'] {
+  color: var(--accent);
+  background: var(--soft);
+}
+.offTab {
+  display: none;
+}
+#pencilReference .referenceRow:has(#referenceSplit),
+#referenceShow,
+#compareParts {
+  grid-template-columns: repeat(3, 1fr);
+}
+#branchEditor #compareParts button {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+}
+#compareParts strong {
+  font-size: 15px;
+}
+#compareKey {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+#compareKey span {
+  margin-right: 8px;
+}
+#compareKey i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+#compareKey .missing {
+  background: #eb5a1e;
+}
+#compareKey .extra {
+  background: #1e6ef5;
+}
+#compareKey .same {
+  background: #28be5a;
+}
+
+#branchEditor #pencilTabs button {
+  white-space: nowrap;
+  overflow: hidden;
+}
+#branchEditor #pencilTabs button svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+}
+#branchEditor .lookFields .lookChoice {
+  grid-template-columns: 76px 1fr;
+}
+.lookChoice select {
+  min-width: 0;
+  height: 30px;
+}
+#branchEditor .lookFields .lookColour {
+  grid-template-columns: 1fr auto auto auto;
+}
+.lookFields .unset output {
+  color: var(--muted);
+}
+.lookColour input {
+  width: 34px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+}
+#branchEditor .lookColour button {
+  min-height: 24px;
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+#referenceControls .referenceTools + .referenceRow {
+  margin-top: 8px;
+}
+
+.pieceRow {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+#branchEditor .pieceRow > *,
+#branchEditor #pieceEverywhere {
+  flex: 1;
+  min-width: 0;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+#branchEditor #pieceEverywhere {
+  width: 100%;
+  margin-top: 8px;
+}
+#branchEditor .pieceRow [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--accent);
+}
+#branchEditor .pieceRow #pieceDelete {
+  flex: 0 1 auto;
+}
+#pieceName {
+  padding: 0 9px;
+  background: var(--base);
+  color: var(--ink);
+}
+#pieceList {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+#branchEditor #pieceList button {
+  position: relative;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+#branchEditor #pieceList [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+#pieceList img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+#pieceList span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#pieceList small {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  color: var(--muted);
+}
+
+#branchEditor .pieceRow:has(#pieceSave) > button {
+  flex-direction: column;
+  gap: 4px;
+  min-height: 54px;
+  padding: 6px 2px;
+  font-size: 11.5px;
+}
+
+#branchEditor #compareParts button {
+  min-height: 48px;
+}
+#branchEditor #referenceCompare[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--accent);
 }

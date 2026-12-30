@@ -2,7 +2,7 @@
 
 The [editor bridges](../engines/plugins.md#local-calls) expose the same registry on loopback. For `treegen_export`, use `objFile` for one OBJ or `obj` for a ZIP with materials. In Forest view, use `forestGLB` for the instanced stand and terrain or `forestBuffers` for the meshlet archive. Other model formats include `fbx`, `engine` and `nanite`. The tool opens **Export → Misc** automatically for `shaderGraph`, `leafTransforms`, `usdz`, `ply`, `stl` and `ptt`. [Leaf transforms](../guides/custom-leaves.md) is available for trees and shrubs with procedural foliage. Use `treegen_pack` or `treegen_nanite` through the bridge for direct binary transfers.
 
-Open the [tool panel](https://samg-coder.github.io/ProcThreeTree/?view=webmcp&v=2.28.0) directly or choose **Workspace → WebMCP tools**. On a phone use **Projects → WebMCP**. The panel shows registration status and lets you search tool names, descriptions and input schemas. Close the panel before asking an agent to edit a model.
+Open the [tool panel](https://samg-coder.github.io/ProcThreeTree/?view=webmcp&v=2.33.1) directly or choose **Workspace → WebMCP tools**. On a phone use **Projects → WebMCP**. The panel shows registration status and lets you search tool names, descriptions and input schemas. Close the panel before asking an agent to edit a model.
 
 A browser with WebMCP and a compatible agent can call these tools while the editor tab is open. Try asking the agent to “Find Bearberry, grow a vase-shaped bush 0.8 metres high with seed 42, then bake an eight-view ring impostor and prepare the GLB.”
 
@@ -19,6 +19,10 @@ Studio registers with [the browser's WebMCP API](https://developer.chrome.com/do
 | `treegen_edit` | Change a group of recipe fields as one undoable edit. Use metres and hex colours. |
 | `treegen_shader` | Inspect the current graph, list nodes and styles, validate a graph or compile its GLSL. |
 | `treegen_set_shader` | Apply a preset or graph, patch node inputs and parameters, change output settings or clear the style. |
+| `treegen_sketch` | Read the drawn trunk and branches with their ids, the crown shapes and the steps for `treegen_draw`. |
+| `treegen_draw` | Draw or change a tree by hand: trunk, branches, mirrored and fanned copies, crowns, sprayed leaves and twigs, placed branches and cards. One call is one undo step. |
+| `treegen_reference` | Set a front and a side picture to trace or to grow a crown in. Split them by colour, take over their colours or measure the match. |
+| `treegen_card` | Make a branch card from one drawn branch. |
 | `treegen_growth` | Simulate age, water, soil, sunlight, terrain, fertility and prevailing wind. |
 | `treegen_wind` | Preview sway and leaf flutter on a flexible mesh. Optional `flutterHz` sets a primary rate from 0 to 12 Hz. |
 | `treegen_lod` | Set the LOD profile, level count, triangles per level, collision type and bundle format. |
@@ -52,6 +56,48 @@ await call('treegen_export', { format: 'glb' })
 ```
 
 Call operations sequentially. Unknown tools and invalid parameters reject the promise. Native tool executions return JSON text. Local calls return structured values. The local interface is independent of browser registration.
+
+### Draw a tree
+
+`treegen_sketch` returns the current drawing, the limits and a short help text for each step. Points, lengths and widths are shares of the tree height, with +Y up. `t` runs from 0 at the start of a stem to 1 at its tip.
+
+```js
+const { call } = window.treeGenStudio
+await call('treegen_draw', { steps: [
+  { do: 'trunk', points: [[0, 0, 0], [0.05, 0.3, 0], [-0.03, 0.62, 0]] },
+  { do: 'crown', shape: 'layers', layers: 4, width: 0.9, foliage: 0 },
+  { do: 'branch', t: 0.35, points: [[0, 0, 0], [0.1, 0.02, 0], [0.18, 0.08, 0]], mode: 'mirror' },
+  { do: 'spray', branch: 0, from: 0.7, to: 1, count: 24, length: 0.05 },
+] })
+```
+
+To grow a crown from pictures, send them first as data URLs. The side picture is the tree seen from its right.
+
+```js
+await call('treegen_reference', { front: frontDataUrl, side: sideDataUrl })
+await call('treegen_draw', { steps: [{ do: 'crown', shape: 'picture', branches: 60 }] })
+```
+
+Compare the result with the pictures and take over their colours. `compare` returns values from 0 to 1 for the outline, the wood and the leaves of each picture.
+
+```js
+await call('treegen_reference', { colours: true })
+await call('treegen_reference', { compare: true })
+```
+
+`place` copies a branch with everything on it. `card` puts a branch card on the wood. Make its picture first.
+
+```js
+await call('treegen_card', { branch: 3, view: 'front' })
+await call('treegen_draw', { steps: [
+  { do: 'place', branch: 3, t: 0.7, to: [-0.3, 0.2, 0.1], turn: 60, size: 0.6 },
+  { do: 'card', t: 0.8, to: [0.2, 0.1, 0], card: 1 },
+] })
+```
+
+With `treegen_edit`, set `cords` such as `{ depth: 0.8, twist: 1.4, count: 6 }` and `barkColours` such as `{ foot: '#6a6058', footHeight: 0.12 }`.
+
+If a step is wrong, the error names it, such as `Step 2: No branch 40`, and the tree stays as it was. See [Draw branches](../guides/draw-branches.md).
 
 ### Change tree height
 

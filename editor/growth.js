@@ -59,7 +59,7 @@ export function growthPanel(root, target, { change, begin, commit, forest = fals
       a.rel = 'noopener noreferrer'
       a.style.color = 'var(--accent)'
       a.textContent = 'FAO · ' + ref.join('–') + ' mm per metre of ' + draft.soil
-      storage.append(a, '. Root depth is unspecified.')
+      storage.append(a, '. ', 'Root depth is unspecified.')
     } else storage.append('No matching soil texture in the FAO table.')
     if (!chart || !target.growth) return
     const data = simulateGrowth(target, { history: true })

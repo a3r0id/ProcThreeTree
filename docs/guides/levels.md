@@ -4,7 +4,7 @@
 
 For 2D games, open **Export → Textures & images → Sprite & sheet**. Choose a single image, wind animation or directional views. Set the frame resolution, resize filter, style and target engine. [Preview and import the exported sheet](sprites.md).
 
-For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.28.0). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skeletal-wind.md).
+For wind and interaction, choose [**Export → Skeletal mesh**](https://samg-coder.github.io/ProcThreeTree/?view=rig&species=English+Oak&profile=game&v=2.33.1). Switch to three instances, push one branch and compare it with the others. The download contains one skinned model and an optional wind clip. [Read the skeletal mesh guide](skeletal-wind.md).
 
 Use [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) for an individual model. Choose a textured GLB or a blocky RBXMX with editable parts, then check the size in studs in the preview. [See both import workflows](../engines/formats.md#roblox-studio).
 
@@ -55,7 +55,7 @@ For fruit, blossoms or whole wildflower patches, export **Close-up · 3D**. [See
 | [Unity, Unreal or Godot](../engines/plugins.md) | **Export → Engine plugins** | Mesh LODs, PBR maps, wind and optional collision in a `.treegen` file |
 | [Unreal Nanite](../engines/plugins.md#unreal) | **Export → Unreal Nanite** | Full source for the Unreal plugin to build a Nanite Static Mesh |
 | [Blender and BlenderCLI](../engines/plugins.md#blender) | **Engine plugins** or **Misc → BlenderCLI** | Editable meshes and packed materials via `.treegen` or `.ptt` |
-| [A skinned model](skeletal-wind.md) | **Export → Skeletal mesh** | GLB or embedded glTF with bones, weights and an optional wind loop |
+| [A skinned model](skeletal-wind.md) | **Export → Skeletal mesh** | GLB, embedded glTF or FBX with bones, weights and an optional wind loop |
 | [A Roblox model](../engines/formats.md#roblox-studio) | [**Export → Roblox Studio**](https://samg-coder.github.io/ProcThreeTree/?view=roblox&species=English+Oak) | Textured GLB in studs or editable RBXMX blocks |
 | A complete LOD set | **Export → LOD bundle** | Mesh files, thresholds, recipe and optional impostor atlas |
 | Textures for another renderer | **Export → PBR textures** | Seven PNGs including bark height, plus the recipe |

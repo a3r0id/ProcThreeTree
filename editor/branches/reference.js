@@ -1,6 +1,14 @@
 import { Matrix4, Vector3 as V, MathUtils } from 'three'
 import { svg } from '../icons.js'
 import { cleanReference, sides } from './reference-data.js'
+import {
+  comparePictures,
+  heatPixels,
+  leaves,
+  pictureColours,
+  splitPicture,
+  wood,
+} from './picture-layers.js'
 
 const $ = (id) => document.getElementById(id)
 const { clamp } = MathUtils
@@ -62,9 +70,8 @@ function canvasOf(source, width, height) {
   return canvas
 }
 
-// Find a tree on a transparent or plain background. Returns its height and the
-// foot of its trunk as fractions of the picture, or nothing for a real photo.
-export function findSubject({ data, width, height }) {
+// Tells the tree from a transparent or plain background. Nothing for a real photo.
+function separate({ data, width, height }) {
   const at = (x, y) => (y * width + x) * 4
   const edge = []
   for (let i = 0; i < 16; i++) {
@@ -76,25 +83,91 @@ export function findSubject({ data, width, height }) {
   const mean = [0, 1, 2].map((k) => edge.reduce((sum, i) => sum + data[i + k], 0) / edge.length)
   const far = (i) => Math.max(...mean.map((v, k) => Math.abs(data[i + k] - v)))
   if (!clear && edge.filter((i) => far(i) > 16).length > edge.length * 0.12) return
-  const solid = (i) => (clear ? data[i + 3] > 40 : far(i) > 34)
+  return (x, y) => (clear ? data[at(x, y) + 3] > 40 : far(at(x, y)) > 34)
+}
+// The height of the tree and the foot of its trunk as fractions of the picture.
+export function findSubject(pixels) {
+  const solid = separate(pixels),
+    { width, height } = pixels
+  if (!solid) return
   const rows = new Array(height).fill(0)
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (solid(at(x, y))) rows[y]++
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (solid(x, y)) rows[y]++
   const top = rows.findIndex((n) => n > 1),
     bottom = rows.findLastIndex((n) => n > 1)
   if (top < 0 || bottom - top < height * 0.2) return
+  // Low limbs, grass and shadows touch the ground too. Only over the trunk does
+  // the picture stay solid on the way up.
+  const band = Math.max(top, bottom - Math.ceil(height * 0.02)),
+    most = Math.ceil((bottom - top) * 0.2)
+  const rise = Array.from({ length: width }, (_, x) => {
+    let y = bottom
+    while (y >= band && !solid(x, y)) y--
+    if (y < band) return 0
+    const start = y
+    while (y > top && start - y < most && solid(x, y)) y--
+    return start - y
+  })
+  const tall = Math.max(...rise) * 0.8
   let sum = 0,
     count = 0
-  for (let y = Math.max(top, bottom - Math.ceil(height * 0.02)); y <= bottom; y++)
-    for (let x = 0; x < width; x++)
-      if (solid(at(x, y))) {
-        sum += x + 0.5
-        count++
-      }
-  return { height: (bottom - top + 1) / height, foot: 1 - (bottom + 1) / height, centre: sum / count / width }
+  rise.forEach((n, x) => {
+    if (n < tall) return
+    sum += x + 0.5
+    count++
+  })
+  return {
+    height: (bottom - top + 1) / height,
+    foot: 1 - (bottom + 1) / height,
+    centre: sum / count / width,
+  }
 }
 
+const plain = 'Use a picture with a plain or transparent background for this.'
+async function decode(image) {
+  const img = new Image()
+  img.src = image
+  await img.decode()
+  return img
+}
+// The wood and the leaves of a picture as two pictures without a background.
+async function cutOut(image, bias) {
+  const img = await decode(image)
+  const k = Math.min(1, 1000 / img.naturalHeight)
+  const whole = canvasOf(img, img.naturalWidth * k, img.naturalHeight * k)
+  const pixels = whole.getContext('2d').getImageData(0, 0, whole.width, whole.height)
+  const solid = separate(pixels)
+  if (!solid) throw Error(plain)
+  const kinds = splitPicture(pixels, solid, bias)
+  const layer = (kind) => {
+    const canvas = canvasOf(whole, whole.width, whole.height),
+      ctx = canvas.getContext('2d')
+    const part = new ImageData(new Uint8ClampedArray(pixels.data), whole.width, whole.height)
+    for (let i = 0; i < kinds.length; i++) if (kinds[i] !== kind) part.data[i * 4 + 3] = 0
+    ctx.putImageData(part, 0, 0)
+    return canvas
+  }
+  return { wood: layer(wood), leaves: layer(leaves), colours: pictureColours(pixels, kinds) }
+}
+
+// The outline of a placed picture as a grid of cells, seen from the front of its plane.
+async function outlineOf({ image, aspect, x, y, size, flip }, bias) {
+  const img = await decode(image)
+  const k = Math.min(1, 200 / img.naturalHeight, 400 / img.naturalWidth)
+  const small = canvasOf(img, img.naturalWidth * k, img.naturalHeight * k)
+  const { width: cols, height: rows } = small
+  const pixels = small.getContext('2d').getImageData(0, 0, cols, rows)
+  const solid = separate(pixels)
+  if (!solid) throw Error(plain)
+  const kinds = splitPicture(pixels, solid, bias)
+  const data = new Uint8Array(cols * rows)
+  for (let row = 0; row < rows; row++)
+    for (let col = 0; col < cols; col++)
+      data[row * cols + col] = kinds[(rows - 1 - row) * cols + (flip ? cols - 1 - col : col)]
+  return { cols, rows, cell: size / rows, x: x - (size * aspect) / 2, y, data }
+}
 export async function readPicture(file) {
-  if (!/^image\/(png|jpeg|webp|avif|gif|bmp)$/.test(file.type)) throw Error('Choose a PNG, JPEG or WebP picture.')
+  if (!/^image\/(png|jpeg|webp|avif|gif|bmp)$/.test(file.type))
+    throw Error('Choose a PNG, JPEG or WebP picture.')
   let source
   try {
     source = await createImageBitmap(file)
@@ -118,7 +191,7 @@ export async function readPicture(file) {
       quality = Math.max(0.6, quality - 0.06)
     } while (image.length > sizeLimit)
     const aspect = width / height
-    const k = Math.min(1, 240 / Math.max(width, height))
+    const k = Math.min(1, 480 / Math.max(width, height))
     const small = canvasOf(source, width * k, height * k)
     const found = findSubject(small.getContext('2d').getImageData(0, 0, small.width, small.height))
     const size = found ? clamp(1 / found.height, 0.2, 5) : 1
@@ -137,11 +210,38 @@ export async function readPicture(file) {
 
 // Pictures sit on planes through the trunk. They are page elements under or
 // over the transparent canvas, so no export, capture or trace can include them.
-export function referenceImages({ camera, controls, canvas, space, lens, redraw, height, busy, notify, changed, hint }) {
-  const layer = document.createElement('div')
-  layer.id = 'referenceLayer'
-  layer.setAttribute('aria-hidden', 'true')
-  const pictures = {}
+export function referenceImages({
+  camera,
+  controls,
+  canvas,
+  space,
+  lens,
+  redraw,
+  height,
+  busy,
+  notify,
+  changed,
+  hint,
+  silhouette,
+  snapshot,
+  match: matched,
+}) {
+  // One layer under the tree and one over it.
+  const [back, fore] = ['referenceBack', 'referenceFore'].map((id) => {
+    const layer = document.createElement('div')
+    layer.id = id
+    layer.className = 'referenceLayer'
+    layer.setAttribute('aria-hidden', 'true')
+    return layer
+  })
+  // Elements on the plane of each picture, by side and role.
+  const pictures = {},
+    cuts = new Map(),
+    grids = new Map()
+  let comparing = false,
+    part = 'all',
+    scores,
+    task = 0
   let state = {},
     slot = 'front',
     active = false,
@@ -163,59 +263,169 @@ export function referenceImages({ camera, controls, canvas, space, lens, redraw,
       .multiply(camera.projectionMatrix)
       .multiply(camera.matrixWorldInverse)
     for (const side of sides) {
-      const item = state[side],
-        img = pictures[side]
-      if (!item) {
-        img?.remove()
-        delete pictures[side]
-        continue
-      }
+      const item = state[side]
+      if (!item) continue
       const { right, normal } = planes[side]
       // Fade a picture out before it turns into a sliver.
       const facing = clamp((Math.abs(eye.dot(normal)) - 0.45) / 0.3, 0, 1)
-      img.style.opacity = state.opacity * facing
       const high = item.size * tall,
-        wide = high * item.aspect,
-        sign = item.flip ? -1 : 1
-      const pixels = img.clientWidth || 1,
-        lines = img.clientHeight || 1
-      const corner = right
-        .clone()
-        .multiplyScalar(item.x * tall - (sign * wide) / 2)
-        .add(new V(0, item.y * tall + high, 0))
-      const m = new Matrix4()
-        .makeBasis(
-          right.clone().multiplyScalar((sign * wide) / pixels),
-          new V(0, -high / lines, 0),
-          normal,
-        )
-        .setPosition(corner)
-        .premultiply(screen)
-      // A picture has no thickness, but browsers skip a matrix without a depth axis.
-      m.elements.splice(8, 4, 0, 0, 1, 0)
-      img.style.transform = 'matrix3d(' + m.elements.map((v) => +v.toPrecision(9)).join() + ')'
+        wide = high * item.aspect
+      for (const [role, element] of Object.entries(pictures[side] ?? {})) {
+        const heat = role === 'heat'
+        element.style.opacity = (heat ? 0.8 : state.opacity) * facing
+        // The heat map is already seen from the front of its plane.
+        const sign = item.flip && !heat ? -1 : 1
+        const pixels = element.clientWidth || 1,
+          lines = element.clientHeight || 1
+        const corner = right
+          .clone()
+          .multiplyScalar(item.x * tall - (sign * wide) / 2)
+          .add(new V(0, item.y * tall + high, 0))
+        const m = new Matrix4()
+          .makeBasis(
+            right.clone().multiplyScalar((sign * wide) / pixels),
+            new V(0, -high / lines, 0),
+            normal,
+          )
+          .setPosition(corner)
+          .premultiply(screen)
+        // A picture has no thickness, but browsers skip a matrix without a depth axis.
+        m.elements.splice(8, 4, 0, 0, 1, 0)
+        element.style.transform = 'matrix3d(' + m.elements.map((v) => +v.toPrecision(9)).join() + ')'
+      }
     }
   }
-  function place() {
-    if (!active || !any()) return layer.remove()
-    if (state.above) canvas.after(layer)
-    else canvas.before(layer)
+  const fail = (error) => {
+    notify(error.message)
+    state = { ...state, layers: undefined }
+    comparing = false
+    mount()
+    sync()
+  }
+  // Both layers of a picture. Kept until its colours are split another way.
+  function cut(side) {
+    const { image } = state[side],
+      key = (state.bias ?? 0) + image
+    if (!cuts.has(key)) {
+      for (const old of cuts.keys()) if (cuts.size > 5) cuts.delete(old)
+      cuts.set(key, cutOut(image, state.bias))
+    }
+    return cuts.get(key)
+  }
+  function grid(side) {
+    const { image, flip } = state[side],
+      key = [flip, state.bias ?? 0, image].join()
+    if (!grids.has(key)) {
+      for (const old of grids.keys()) if (grids.size > 5) grids.delete(old)
+      grids.set(key, outlineOf(state[side], state.bias))
+    }
+    // Moving or resizing a picture keeps its cells.
+    return grids.get(key).then((found) => {
+      const { x, y, size, aspect } = state[side]
+      return { ...found, cell: size / found.rows, x: x - (size * aspect) / 2, y }
+    })
+  }
+  function put(side, role, layer, element) {
+    const item = state[side],
+      own = (pictures[side] ??= {})
+    if (own[role] !== element) {
+      own[role]?.remove()
+      own[role] = element
+    }
+    element.className = 'referencePicture'
+    // A fixed layout size keeps the transform independent of image loading.
+    element.style.width = Math.round(1000 * Math.min(1, item.aspect)) + 'px'
+    element.style.height = Math.round(1000 * Math.min(1, 1 / item.aspect)) + 'px'
+    if (element.parentNode !== layer) layer.append(element)
+  }
+  function drop(side, roles) {
+    for (const role of roles) {
+      pictures[side]?.[role]?.remove()
+      delete pictures[side]?.[role]
+    }
   }
   function mount() {
     for (const side of sides) {
       const item = state[side]
-      if (!item) continue
-      const img = (pictures[side] ??= layer.appendChild(new Image()))
-      if (img.src !== item.image) {
-        img.alt = ''
-        img.draggable = false
-        img.src = item.image
+      if (!item) {
+        drop(side, ['image', 'wood', 'leaves', 'heat'])
+        continue
       }
-      // A fixed layout size keeps the transform independent of image loading.
-      img.style.width = Math.round(1000 * Math.min(1, item.aspect)) + 'px'
-      img.style.height = Math.round(1000 * Math.min(1, 1 / item.aspect)) + 'px'
+      if (!comparing) drop(side, ['heat'])
+      if (!state.layers) {
+        drop(side, ['wood', 'leaves'])
+        const img = pictures[side]?.image ?? new Image()
+        if (img.src !== item.image) {
+          img.alt = ''
+          img.draggable = false
+          img.src = item.image
+        }
+        put(side, 'image', state.above ? fore : back, img)
+        continue
+      }
+      const wanted = cut(side)
+      wanted.then((cuts) => {
+        if (!active || !state[side] || !state.layers || cut(side) !== wanted) return
+        drop(side, ['image'])
+        for (const [role, layer] of [
+          ['wood', back],
+          ['leaves', fore],
+        ])
+          if ([role, 'both'].includes(state.layers) && !(comparing && role === 'leaves'))
+            put(side, role, layer, cuts[role])
+          else drop(side, [role])
+        draw()
+      }, fail)
     }
-    place()
+    if (!active || !any()) {
+      back.remove()
+      fore.remove()
+    } else if (back.parentNode !== canvas.parentNode) {
+      canvas.before(back)
+      canvas.after(fore)
+    }
+    draw()
+  }
+  // Compares the tree with each picture. Runs again whenever either changes.
+  async function compare() {
+    if (!comparing || !active || !any()) return
+    const mine = ++task
+    try {
+      const found = {}
+      for (const side of sides) {
+        if (!state[side]) continue
+        const cells = await grid(side)
+        if (mine !== task || !active || !comparing) return
+        const tree = silhouette(cells, planes[side], height())
+        found[side] = { ...comparePictures(cells.data, tree, cells.cols, cells.rows), cells }
+      }
+      scores = found
+      paintHeat()
+      sync()
+    } catch (error) {
+      if (mine === task) fail(error)
+    }
+  }
+  function paintHeat() {
+    for (const side of sides) {
+      if (!scores?.[side] || !state[side]) continue
+      const { cols, rows } = scores[side].cells
+      const heat = pictures[side]?.heat ?? document.createElement('canvas')
+      heat.width = cols
+      heat.height = rows
+      const ctx = heat.getContext('2d'),
+        pixels = ctx.createImageData(cols, rows)
+      // Cells start at the bottom, pixels at the top.
+      const flipped = new Uint8ClampedArray(cols * rows * 4)
+      heatPixels(scores[side][part], flipped)
+      for (let row = 0; row < rows; row++)
+        pixels.data.set(
+          flipped.subarray((rows - 1 - row) * cols * 4, (rows - row) * cols * 4),
+          row * cols * 4,
+        )
+      ctx.putImageData(pixels, 0, 0)
+      put(side, 'heat', fore, heat)
+    }
     draw()
   }
   function sync() {
@@ -229,11 +439,23 @@ export function referenceImages({ camera, controls, canvas, space, lens, redraw,
     $('referenceMoveHint').hidden = !moving
     $('referenceFlat').setAttribute('aria-pressed', lens.on)
     $('referenceFlip').setAttribute('aria-pressed', !!item?.flip)
-    $('referenceBehind').setAttribute('aria-pressed', !state.above)
-    $('referenceAbove').setAttribute('aria-pressed', !!state.above)
+    $('referenceBehind').setAttribute('aria-pressed', !state.above && !state.layers)
+    $('referenceAbove').setAttribute('aria-pressed', !!state.above && !state.layers)
+    $('referenceSplit').setAttribute('aria-pressed', !!state.layers)
+    $('referenceLayers').hidden = !state.layers
+    for (const b of $('referenceShow').children)
+      b.setAttribute('aria-pressed', b.dataset.layer === state.layers)
+    $('referenceCompare').setAttribute('aria-pressed', comparing)
+    $('compareResult').hidden = !comparing || !scores?.[slot]
+    for (const b of $('compareParts').children) {
+      b.setAttribute('aria-pressed', b.dataset.part === part)
+      const score = scores?.[slot]?.[b.dataset.part].score ?? 0
+      b.lastElementChild.textContent = Math.round(score * 100) + '%'
+    }
     canvas.classList.toggle('referenceMove', moving)
     for (const [id, value, text] of [
       ['referenceOpacity', state.opacity ?? 0.6, (v) => Math.round(v * 100) + '%'],
+      ['referenceBias', state.bias ?? 0, (v) => (v > 0 ? '+' : '') + Math.round(v * 100)],
       ['referenceSize', item?.size ?? 1, (v) => +(v * height()).toPrecision(3) + ' m'],
     ]) {
       const input = $(id)
@@ -247,9 +469,13 @@ export function referenceImages({ camera, controls, canvas, space, lens, redraw,
     mount()
     sync()
     redraw()
-    if (done) changed()
+    if (done) {
+      changed()
+      compare()
+    }
   }
-  const edit = (patch, done) => current() && update({ ...state, [slot]: { ...current(), ...patch } }, done)
+  const edit = (patch, done) =>
+    current() && update({ ...state, [slot]: { ...current(), ...patch } }, done)
   function move(on) {
     if (moving === (on && !!current())) return
     moving = on && !!current()
@@ -269,7 +495,10 @@ export function referenceImages({ camera, controls, canvas, space, lens, redraw,
     const tall = height()
     const bottom = Math.min(0, item.y),
       top = Math.max(1, item.y + item.size)
-    const half = Math.max(((top - bottom) * 1.24) / 2, ((Math.abs(item.x) + (item.size * item.aspect) / 2) * 1.1) / camera.aspect)
+    const half = Math.max(
+      ((top - bottom) * 1.24) / 2,
+      ((Math.abs(item.x) + (item.size * item.aspect) / 2) * 1.1) / camera.aspect,
+    )
     const distance = (half * tall) / Math.tan(MathUtils.degToRad(camera.fov / 2))
     controls.minDistance = Math.min(controls.minDistance, distance * 0.1)
     controls.maxDistance = Math.max(controls.maxDistance, distance * 6)
@@ -324,11 +553,70 @@ export function referenceImages({ camera, controls, canvas, space, lens, redraw,
     slot = sides.find((side) => rest[side]) ?? 'front'
     update(sides.some((side) => rest[side]) ? rest : {})
   }
-  $('referenceBehind').onclick = () => update({ ...state, above: false })
-  $('referenceAbove').onclick = () => update({ ...state, above: true })
+  const lay = (above, layers) => {
+    const { layers: _, ...rest } = state
+    update({ ...rest, above, ...(layers && { layers }) })
+  }
+  $('referenceBehind').onclick = () => lay(false)
+  $('referenceAbove').onclick = () => lay(true)
+  $('referenceSplit').onclick = () => lay(false, state.layers ?? 'both')
+  for (const b of $('referenceShow').children) b.onclick = () => lay(false, b.dataset.layer)
+  $('referenceCompare').onclick = () => {
+    comparing = !comparing
+    scores = undefined
+    mount()
+    sync()
+    if (comparing && !busy()) match()
+    compare()
+  }
+  for (const b of $('compareParts').children)
+    b.onclick = () => {
+      part = b.dataset.part
+      paintHeat()
+      sync()
+    }
+  async function recolour() {
+    const { colours } = await cut(slot),
+      cells = await grid(slot)
+    if (active && !busy() && match()) return matched(colours, seen(cells))
+  }
+  $('referenceColours').onclick = () => recolour().catch((error) => notify(error.message))
+  // The colours of the tree on screen, in the cells of the picture.
+  function seen(cells) {
+    const { cols, rows, cell, x, y } = cells
+    const kinds = silhouette(cells, planes[slot], height())
+    const spot = (u, v) =>
+      space.project(
+        planes[slot].right
+          .clone()
+          .multiplyScalar(u * height())
+          .setY(v * height()),
+      )
+    const a = spot(x, y + rows * cell),
+      b = spot(x + cols * cell, y)
+    const shot = snapshot(),
+      k = shot.width / canvas.clientWidth
+    const small = document.createElement('canvas')
+    small.width = cols
+    small.height = rows
+    const ctx = small.getContext('2d', { willReadFrequently: true })
+    ctx.drawImage(shot, a.x * k, a.y * k, (b.x - a.x) * k, (b.y - a.y) * k, 0, 0, cols, rows)
+    const upright = new Uint8Array(kinds.length)
+    for (let row = 0; row < rows; row++)
+      upright.set(kinds.subarray((rows - 1 - row) * cols, (rows - row) * cols), row * cols)
+    return pictureColours(ctx.getImageData(0, 0, cols, rows), upright)
+  }
   for (const [id, apply] of [
     ['referenceOpacity', (v, done) => update({ ...state, opacity: v }, done)],
-    ['referenceSize', (size, done) => edit({ size, y: (current().y / current().size) * size, x: (current().x / current().size) * size }, done)],
+    ['referenceBias', (bias, done) => done !== false && update({ ...state, bias }, done)],
+    [
+      'referenceSize',
+      (size, done) =>
+        edit(
+          { size, y: (current().y / current().size) * size, x: (current().x / current().size) * size },
+          done,
+        ),
+    ],
   ]) {
     $(id).oninput = (e) => apply(+e.target.value, false)
     $(id).onchange = (e) => apply(+e.target.value)
@@ -386,7 +674,10 @@ export function referenceImages({ camera, controls, canvas, space, lens, redraw,
       const p = onPlane(e)
       if (p)
         edit(
-          { x: clamp(drag.x + p[0] - drag.start[0], -20, 20), y: clamp(drag.y + p[1] - drag.start[1], -20, 20) },
+          {
+            x: clamp(drag.x + p[0] - drag.start[0], -20, 20),
+            y: clamp(drag.y + p[1] - drag.start[1], -20, 20),
+          },
           false,
         )
     },
@@ -421,8 +712,44 @@ export function referenceImages({ camera, controls, canvas, space, lens, redraw,
     draw,
     match,
     sync,
+    compare,
+    // The scores of each side, for scripts and agents.
+    async scores() {
+      const on = comparing
+      comparing = true
+      scores = undefined
+      await compare()
+      const result = Object.fromEntries(
+        Object.entries(scores ?? {}).map(([side, { all, leaves, wood }]) => [
+          side,
+          Object.fromEntries(
+            Object.entries({ all, leaves, wood }).map(([k, v]) => [k, +v.score.toFixed(3)]),
+          ),
+        ]),
+      )
+      comparing = on
+      if (!on) mount()
+      sync()
+      return result
+    },
+    recolour,
+    layers: (value) => lay(false, value === 'off' ? undefined : value),
+    colours: async () => (await cut(state.front ? 'front' : 'side')).colours,
     get moving() {
       return moving
+    },
+    // Grids for the crown that grows inside the pictures.
+    async outlines() {
+      if (!state.front && !state.side) throw Error('Add a reference picture first.')
+      const front = await grid(state.front ? 'front' : 'side')
+      return { front, ...(state.front && state.side && { side: await grid('side') }) }
+    },
+    // Places pictures without the file dialog.
+    async set(files) {
+      const next = { opacity: 0.6, above: false, ...state }
+      for (const side of sides) if (files[side]) next[side] = await readPicture(files[side])
+      request++
+      update(next)
     },
     get ready() {
       return !!current()
@@ -433,7 +760,9 @@ export function referenceImages({ camera, controls, canvas, space, lens, redraw,
       if (!on) {
         moving = false
         drag = null
+        comparing = false
         request++
+        task++
         canvas.classList.remove('referenceMove')
       }
       mount()

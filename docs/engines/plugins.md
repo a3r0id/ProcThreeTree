@@ -14,11 +14,11 @@ To work live, extract **TreeGen-Engines.zip** and run `node scripts/bridge.js` f
 | --- | --- | --- |
 | Wavefront mesh | One standalone OBJ | Positions in metres, triangles, normals, UVs and RGB vertex colours. No side files. Some readers ignore vertex colours. Leaf cards need a material to show cutouts. |
 | Model + materials | OBJ ZIP | Extract the ZIP first. Keep the MTL, textures, separate leaf mask and optional collision data beside the OBJ. Readers vary in their use of PBR maps. |
-| 3D model | GLB or embedded glTF | A portable textured mesh. Use the separate skeletal export for bones and animation clips. |
-| Autodesk FBX | FBX interchange | Textured static geometry in metre scale. Verify transparency in the receiving material editor. |
+| 3D model | GLB or embedded glTF | A portable textured mesh. For programs that ignore vertex colours, tick [**Plant colours in textures**](formats.md#white-plants). Use the separate skeletal export for bones and animation clips. |
+| Autodesk FBX | FBX interchange | Textured static geometry in metre scale, with the plant colours in the textures. For bones and a wind loop, use [**Skeletal mesh**](../guides/skeletal-wind.md) with **FBX**. The normal map is DirectX. Verify transparency in the receiving material editor. |
 | Misc → Shader graph | ZIP | Editable source graph, GLSL functions and setup notes. Use unstyled geometry with these functions. |
 | Misc → Leaf transforms | JSON | [Leaf bases, rotations, sizes and stable IDs per mesh LOD](https://github.com/SamG-Coder/ProcThreeTree/blob/main/docs/custom-leaves.md). |
-| Misc → USD package | USDZ | Mesh and bundled textures. |
+| Misc → USD package | USDZ | Mesh and bundled textures, with the plant colours in them. |
 | Misc → Vertex colours | Binary PLY | Geometry, vertex colour, UVs and normals. Material bindings and cutout masks are omitted. |
 | Misc → Triangle mesh | Binary STL | Unitless triangles. Transparent areas become solid faces. Thin cards and branches can be open surfaces. |
 | Engine plugins | Unity, Unreal and Godot | Native assets with runtime wind and mesh LODs, plus an editable Blender import. Convert the same file to a [GIANTS .i3d](giants.md) for Farming Simulator 25. |
@@ -63,7 +63,7 @@ Editor utilities can call the Blueprint functions on `UTreeGenStudio`. Use `Call
 
 ## Godot
 
-Copy `plugins/godot/addons/treegen` to `res://addons/treegen` and enable **TreeGen Studio** in Project Settings → Plugins. Add a `.treegen` file or use **Project → Tools → Open TreeGen Studio** and **Import from TreeGen Studio**. Instantiate the imported PackedScene. The root selects a mesh level using camera projection, including orthographic views. It has a StaticBody3D with capsule shapes when requested.
+Copy `plugins/godot/addons/treegen` to `res://addons/treegen` and enable **TreeGen Studio** in Project Settings → Plugins. Add a `.treegen` file or use **Project → Tools → Open TreeGen Studio** and **Import from TreeGen Studio**. Instantiate the imported PackedScene. The root selects a mesh level using camera projection, including orthographic views. It has a StaticBody3D with capsule shapes when requested. The add-on also imports in editors built with `precision=double`.
 
 Assign one **Area3D** to the root’s **Wind Area**. The driver reads the area’s wind source path, forward direction, force magnitude and distance attenuation. The assignment is explicit. It does not use overlap detection to switch areas. With no area, the shader uses the Studio direction and strength. Wind weights are stored in CUSTOM0. Editor scripts can add an instance of `preload("res://addons/treegen/bridge.gd").new()` to the scene tree and use `await bridge.call_studio("treegen_state")`.
 
@@ -113,6 +113,7 @@ Run `npm test`, `npm run build`, `npm run test:exports` and `npm run test:bridge
 - For Unity, use a disposable project with the package installed. Copy the fixture files to Assets and the Unity test scripts to Assets/Editor. Use `-batchmode -quit -projectPath <project> -executeMethod TreeGenSmoke.Run` with graphics enabled. Add `-treegenBridge` for live calls. For SRP checks install the matching pipeline package, select Linear and define `TREEGEN_URP` or `TREEGEN_HDRP`. Use the corresponding `TreeGenURP.Setup` or `TreeGenHDRP.Setup` once in a fresh test project before the smoke test. Add `-treegenGraph` to test the URP Shader Graph. For Surface Cache GI, also define `SURFACE_CACHE` and run `TreeGenSCGI.Run`. After changing the graph, edit `scripts/unity-graph.js` and run `npm run build:unity`. With the Terrain module installed, define `TREEGEN_TERRAIN` to check wind on two terrain instances.
 - For Godot, copy `test/engines/godot` into a disposable directory with the add-on and Oak.treegen. Run `godot --headless --editor --import` there, then `godot --script test.gd --rendering-method forward_plus`. Add `-- --bridge` for live calls.
 - For Unreal, copy `test/engines/unreal` into a disposable project, add the plugin under Plugins, and put both fixture `.treegen` files beside TreeCheck.uproject. Build TreeCheckEditor. Run `UnrealEditor-Cmd TreeCheck.uproject -unattended -RenderOffscreen -d3d12 -TreeGenSaveSample -ExecCmds="Automation RunTests TreeGen.Import" -TestExit="Automation Test Queue Empty"` with an absolute project path. Run `TreeGen.Render` in a second process to check the saved asset and active Nanite proxy on a single mesh and two hierarchical instances. Run `TreeGen.Bridge` with the test server for live import.
+- `npm run plugins:version` gives every plugin the version in `package.json`. Run it after changing that version.
 - `npm run release:pack` builds the portable engines kit and checks the ZIP contents after a Studio build.
 
 Tested on Windows with Unity 6000.6.7f1 (Built-in Gamma and Linear, URP and HDRP 17.6, with the Shader Graph and Surface Cache GI in URP), Unreal 5.9, Godot 4.8 Forward+ and Blender 5.2.1. Lighting, tone mapping, baked GI, texture filtering and transparency vary by renderer. The tests exercise editor workflows and rendered motion. They do not cover every platform, project setting, render pass or packaged game.

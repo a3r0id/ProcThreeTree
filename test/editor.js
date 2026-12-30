@@ -21,6 +21,14 @@ window.addEventListener('load', async () => {
   check(el('home').href === new URL('./', location.href).href, 'Studio home link')
   const repo = el('github')
   check(repo.getBoundingClientRect().left > el('mode').getBoundingClientRect().right, 'Header overlap')
+  const workspace = document.querySelector('body > main')
+  const workspaceHeight = workspace.offsetHeight
+  const extra = document.createElement('div')
+  extra.textContent = 'Extra toolbar'
+  document.body.prepend(extra)
+  const heightWithExtra = workspace.offsetHeight
+  extra.remove()
+  check(heightWithExtra === workspaceHeight, 'Extra body element resized the workspace')
   progress('Library thumbnails')
   await document.fonts.ready
   check(el('trees').querySelectorAll('.tree').length < 80, 'The whole library is in the document')
@@ -47,6 +55,13 @@ window.addEventListener('load', async () => {
   check(el('pineMode').value === 'BLEND', 'Pine blend preview')
   el('forceCutout').click()
   check(el('unityShader').value === 'standard', 'Default Unity shader')
+  check(el('mapLayout').value === 'obj' && el('mapNormals').value === 'opengl', 'Default PBR textures')
+  check(!el('colourTextures').checked, 'Vertex colours are the default')
+  el('colourTextures').click()
+  check(JSON.parse(localStorage.getItem('treegen-foliage-v1')).colours === true, 'Stored plant colours')
+  el('colourTextures').click()
+  el('mapLayout').value = 'gltf'
+  el('mapNormals').value = 'directx'
   el('unityShader').value = 'graph'
   el('preferencesForm').requestSubmit()
   check(
@@ -56,6 +71,10 @@ window.addEventListener('load', async () => {
   el('openSettings').click()
   check(el('forceCutout').checked && el('treeOpacity').value === '100', 'Independent export settings')
   check(el('unityShader').value === 'graph', 'Stored Unity shader')
+  check(
+    el('mapLayout').value === 'gltf' && el('mapNormals').value === 'directx',
+    'Stored PBR textures',
+  )
   el('restorePreferences').click()
   el('preferencesForm').requestSubmit()
   check(el('stats').innerText.includes('leaves'), 'Missing mesh ' + el('toast').innerText)
@@ -652,6 +671,7 @@ window.addEventListener('load', async () => {
   el('openSettings').click()
   el('treeOpacity').value = 60
   check(el('unityShader').value === 'standard', 'Restored Unity shader')
+  check(el('mapLayout').value === 'obj' && el('mapNormals').value === 'opengl', 'Restored PBR textures')
   el('unityShader').value = 'graph'
   el('forceCutout').click()
   el('preferencesForm').requestSubmit()

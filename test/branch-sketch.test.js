@@ -12,7 +12,8 @@ import {
   getLeafTransforms,
 } from '../src/index.js'
 import { branchLimit, withoutBranch } from '../src/branch-sketch.js'
-import { scaffold, along, simplify, bend, whorl } from '../editor/branches/space.js'
+import { arrange, copyFork } from '../src/branch-symmetry.js'
+import { scaffold, along, simplify, bend } from '../editor/branches/space.js'
 import { partKey, prepare, hydrate } from '../editor/parts.js'
 import { plantProject, readProject, maxProjectFileSize } from '../editor/projects.js'
 
@@ -158,7 +159,11 @@ test('editing helpers resample, bend, duplicate and cut entire subtrees', () => 
   const bowed = bend({ points }, 0.5, new V(0, 0.5, 0))
   assert.deepEqual(bowed.points.at(-1), points.at(-1))
   assert.notDeepEqual(bowed.points[14], points[14])
-  const fork = whorl(recipe.branchSketch, 1, new V(0, 1, 0))
+  const fork = copyFork(
+    recipe.branchSketch,
+    1,
+    arrange({ mode: 'fan', count: 3, angle: 360 }, [0, 1, 0], left.points.at(-1)),
+  )
   assert.equal(fork.branches.length, 7)
   const copies = fork.branches.slice(3)
   assert.equal(copies[1].parent, copies[0].id)

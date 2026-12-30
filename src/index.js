@@ -3,9 +3,12 @@ export { phenology, phenologyId, seasonWeather } from './phenology.js'
 export { simulateGrowth } from './growth.js'
 export { growthDefaults, growthLimits, growthSettings } from './growth-settings.js'
 export { branchSketch } from './branch-sketch.js'
+export { crownShapes, fillCrown } from './branch-fill.js'
+export { drawTree } from './branch-steps.js'
 export { grow } from './grow.js'
 export { getLeafTransforms, createLeafInstances } from './leaf-transforms.js'
 export { generateMaps } from './maps.js'
+export { placeCard, placePiece, takePiece } from './branch-pieces.js'
 export { rules, presets, limits, options, plantLimits } from './rules.js'
 export {
   rootSiteSettings,

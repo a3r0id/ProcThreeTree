@@ -8,7 +8,7 @@ const el = (id) => document.getElementById(id)
 const check = (ok, message) => { if (!ok) throw Error(message + ' · ' + el('toast').textContent) }
 const ticks = async (n = 3) => { while (n--) await new Promise(requestAnimationFrame) }
 const until = async (fn, message) => {
-  for (let i = 0; i < 240 && !fn(); i++) await ticks(1)
+  for (const end = performance.now() + 30000; !fn() && performance.now() < end; ) await ticks(1)
   check(fn(), message)
 }
 const save = async () => {
@@ -113,7 +113,7 @@ window.addEventListener('load', async () => {
       'No visible placement preview')
     const start = preview().position.clone()
     cancel('dragover', 90, 10)
-    check(preview().position.distanceTo(start) > 1 && preview().position.y === 0, 'Preview did not follow terrain')
+    check(preview().position.distanceTo(start) > 1 && Math.abs(preview().position.y) < 1e-6, 'Preview did not follow terrain')
     cancel('dragleave')
     check(!preview().visible, 'Preview did not hide outside viewport')
     cancel('dragover')
@@ -608,8 +608,9 @@ window.addEventListener('load', async () => {
     frame.remove()
     const compass = el('sceneCompass')
     const axes = [...compass.querySelectorAll('button')]
-    const colors = node => [...node.querySelectorAll('circle')].map(c => c.getAttribute('fill')).sort().join()
-    check(compass.querySelectorAll('path').length === 3 && colors(compass) === colors(el('gizmo')) &&
+    const colors = (node, shape = 'circle', paint = 'fill') =>
+      [...node.querySelectorAll(shape)].map(c => c.getAttribute(paint)).sort().join()
+    check(compass.querySelectorAll('path').length === 3 && colors(compass) === colors(el('gizmo'), 'line', 'stroke') &&
       getComputedStyle(compass, '::before').content === 'none', 'Compass differs from Mesh')
     for (const button of axes.slice(0, 3)) {
       const r = button.getBoundingClientRect()

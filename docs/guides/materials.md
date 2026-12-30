@@ -2,7 +2,7 @@
 
 ## Paint bark and leaves
 
-[Open Mesh Paint](https://samg-coder.github.io/ProcThreeTree/?view=paint&v=2.28.0) or select **Paint** in Mesh. Choose the surface according to where you want a stroke to appear.
+[Open Mesh Paint](https://samg-coder.github.io/ProcThreeTree/?view=paint&v=2.33.1) or select **Paint** in Mesh. Choose the surface according to where you want a stroke to appear.
 
 | Surface | Where the stroke appears |
 | --- | --- |
@@ -50,6 +50,23 @@ Open **Material → Bark structure** to adjust the controls supported by the sel
 
 Trees with a sawn trunk, dead stubs or broken branches also have **Material → Cut wood**, with a **Wood colour** and **Weathering** of their own. [Cut a trunk](shape.md#cut-the-trunk)
 
+### Cactus skin
+
+A cactus has its own settings under **Material → Surface**.
+
+| Control | Effect |
+| --- | --- |
+| Base colour | Colour the skin. The rib crests stay paler and the grooves darker. |
+| Surface relief | Change the strength of lumps, creases, pores and areole bumps. |
+| Weathering | Add a brown corky foot, dust in the grooves and a few pale scars. Set it to zero for a clean, young plant. |
+| Spines | Choose **3D Mesh** or **In the texture**. |
+
+Every cluster of 3D spines grows on a small bump, its areole. **In the texture** paints the spines on the same bumps and leaves them out of the mesh. The Saguaro drops from 15,204 to 6,924 triangles, and the Golden Barrel Cactus from 9,204 to 2,292. The plant keeps its shape. Use it for low-detail games and for plants in the distance. Up close, the outline has no spines.
+
+In code, use `createTree({ species: 'Saguaro', spines: 'texture', weathering: 0.6 })`. The default is `spines: 'mesh'`.
+
+The skin repeats along the stem, so the colour, normal and ORM maps need a repeating wrap mode in U. The GLB file sets it. Check it if you import the images by hand.
+
 ### Leaf designer
 
 For autumn foliage, open **Material → Foliage** on an English Oak and set **Autumn progress** to 60%. The upper and outer leaves turn gold in patches before taking on the **Late colour**. Lower it to 0% to restore the original leaves. The same seed keeps the branches, leaf positions and wind unchanged.
@@ -69,6 +86,20 @@ Open [Workspace → Settings](https://samg-coder.github.io/ProcThreeTree/?view=s
 **Material** offers 25 bark types and 33 foliage profiles. Tune weathering, relief, veins, blemishes and roughness. Each quadrant of the leaf atlas varies shape, colour and wear. Select a map to inspect it and download a PNG. The **Flame**, **Redbud**, **Raceme**, **Magnolia**, **Floss**, **Brush** and **Silk** profiles share the atlas between foliage and flowers. Adjust **Leaf colour** and **Flower colour** independently.
 
 **Export → PBR textures** includes the recipe, three maps each for bark, leaves and any cut wood, and a grayscale **bark-height.png**. Bright pixels represent raised bark. Albedo stores colour, normal stores tangent-space detail and ORM packs ambient occlusion, roughness and metallic into red, green and blue. With mipmaps, 2048px bark and 512px foliage use about 68 MiB of GPU memory. Setting both to 2048px uses about 128 MiB before geometry or impostors.
+
+For an FBX, USDZ or OBJ ZIP, first tick [**Export → Plant colours in textures**](../engines/formats.md#white-plants), so the images match the UVs in the file.
+
+Choose the format of the model you use these textures with in **Export → Settings → PBR textures match**:
+
+| Your model | PBR textures match | Normal maps |
+| --- | --- | --- |
+| OBJ | **OBJ** (default) | **OpenGL** for Blender and Unity, **DirectX** for Unreal |
+| GLB, glTF or an LOD bundle of them | **GLB, glTF and FBX** | **OpenGL** for Blender and Unity, **DirectX** for Unreal |
+| FBX | **GLB, glTF and FBX** | **OpenGL** for Blender and Unity, **DirectX** for Unreal |
+
+OBJ counts texture rows from the bottom and glTF from the top, so the images are upside down to each other. The green channel of the normal map turns round with them. Flipping the PNGs by hand leaves the green channel wrong. **OpenGL** with **GLB, glTF and FBX** gives the same images as inside the GLB. The normal map embedded in TreeGen's FBX is DirectX, as Unreal expects. Invert its green channel in Blender or Unity.
+
+If you edit a GLB in Blender and send it on to Unreal, keep the UVs and choose **GLB, glTF and FBX** with **DirectX**.
 
 ## How bark is generated
 

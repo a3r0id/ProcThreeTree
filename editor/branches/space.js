@@ -1,5 +1,5 @@
-import { Vector3 as V, Vector2, Plane, Raycaster, MathUtils, CatmullRomCurve3 } from 'three'
-import { branchHierarchy, pointLimit, branchLimit } from '../../src/branch-sketch.js'
+import { Vector3 as V, Vector2, Plane, Line3, Raycaster, MathUtils, CatmullRomCurve3 } from 'three'
+import { branchHierarchy, pointLimit } from '../../src/branch-sketch.js'
 
 const clamp = MathUtils.clamp
 export const round = (x) => Math.round(x * 1e5) / 1e5
@@ -80,10 +80,56 @@ export function pencilSpace(camera, canvas) {
       }
     }
   }
+  function aim(pt) {
+    ray.setFromCamera(new Vector2((pt.x * 2) / w - 1, 1 - (pt.y * 2) / h), camera)
+    return ray.ray
+  }
   function unproject(pt, anchor) {
     plane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(v), anchor)
-    ray.setFromCamera(new Vector2((pt.x * 2) / w - 1, 1 - (pt.y * 2) / h), camera)
-    return ray.ray.intersectPlane(plane, new V())
+    return aim(pt).intersectPlane(plane, new V())
+  }
+  // Both ends of a long line through a point, cut off in front of the camera.
+  function guide(anchor, axis, reach) {
+    const ends = [-reach, reach].map((d) => {
+      const p = anchor.clone()
+      return p.setComponent(axis, p.getComponent(axis) + d).applyMatrix4(camera.matrixWorldInverse)
+    })
+    const near = -camera.near * 1.01
+    const [a, b] = ends
+    if (a.z > near && b.z > near) return
+    for (const [p, q] of [
+      [a, b],
+      [b, a],
+    ])
+      if (p.z > near) p.lerp(q, (p.z - near) / (p.z - q.z))
+    return ends.map((p) => project(p.applyMatrix4(camera.matrixWorld)))
+  }
+  // The wood closest to a point in space. Shoots start inside their parent, so
+  // the present parent wins until the point has clearly left it.
+  function nearest(limbs, p, parent) {
+    let hit,
+      score = Infinity
+    const line = new Line3(),
+      q = new V()
+    for (const axis of limbs) {
+      let distance = Infinity,
+        t = 0,
+        radius = 0
+      for (let i = 1; i < axis.line.length; i++) {
+        const u = line.set(axis.line[i - 1], axis.line[i]).closestPointToPointParameter(p, true)
+        const d = line.at(u, q).distanceTo(p)
+        if (d >= distance) continue
+        distance = d
+        radius = axis.radii[i]
+        t = (i - 1 + u) / (axis.line.length - 1)
+      }
+      const rank =
+        axis === parent ? Math.max(0, distance - 2 * radius) - 1e-9 : Math.max(0, distance - radius)
+      if (rank >= score) continue
+      score = rank
+      hit = { axis, t, base: along(axis.line, t) }
+    }
+    return hit
   }
   // At crossings prefer the closest visible stem. In shape mode, only the
   // authored skeleton is selectable, regardless of twigs in front of it.
@@ -116,7 +162,7 @@ export function pencilSpace(camera, canvas) {
     }
     return hit
   }
-  return { project, unproject, update, pick }
+  return { project, unproject, aim, guide, nearest, update, pick }
 }
 
 // Distance-based sampling discards pointer jitter and keeps editing, worker
@@ -154,32 +200,9 @@ export function bend(stroke, t, delta) {
   return { ...stroke, points }
 }
 
-export const nextId = (sketch) => Math.max(0, ...sketch.branches.map((b) => b.id)) + 1
-
-// A single compound edit clones all the selected limb's descendants, including
-// their local attachments. Rotate around the host tangent, not the world's Y.
-export function whorl(sketch, id, axis) {
-  const owners = new Set([id])
-  const family = sketch.branches.filter((b) => {
-    if (owners.has(b.parent)) owners.add(b.id)
-    return owners.has(b.id)
-  })
-  const branches = [...sketch.branches]
-  if (branches.length + family.length * 2 > branchLimit)
-    throw Error('Not enough room for two more copies of this branch.')
-  let newId = nextId(sketch)
-  for (const sign of [-1, 1]) {
-    const remap = new Map()
-    for (const b of family) {
-      const copy = {
-        ...b,
-        id: newId++,
-        parent: remap.get(b.parent) ?? b.parent,
-        points: b.points.map((v) => xyz(new V(...v).applyAxisAngle(axis, (sign * 2 * Math.PI) / 3))),
-      }
-      remap.set(b.id, copy.id)
-      branches.push(copy)
-    }
-  }
-  return { ...sketch, branches }
+// The control point next to a place on the stroke. A pull there moves it by the
+// full distance, so a typed number is exact.
+export function knot({ points: { length } }, t) {
+  const k = clamp(Math.round(t * length), Math.ceil(0.15 * length), length) / length
+  return k > 0.9 ? 1 : k
 }

@@ -27,3 +27,10 @@ export const rememberPaint = (id, paint) =>
   requestScene('readwrite', (store) => store.put(paint, 'paint:' + id))
 export const recoverPaint = (id) => requestScene('readonly', (store) => store.get('paint:' + id))
 export const forgetPaint = (id) => requestScene('readwrite', (store) => store.delete('paint:' + id))
+
+// Branches and branch cards that were saved for other trees.
+export const rememberPiece = (piece) =>
+  requestScene('readwrite', (store) => store.put(piece, 'piece:' + piece.id))
+export const forgetPiece = (id) => requestScene('readwrite', (store) => store.delete('piece:' + id))
+export const savedPieces = () =>
+  requestScene('readonly', (store) => store.getAll(IDBKeyRange.bound('piece:', 'piece:\uffff')))

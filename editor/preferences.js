@@ -4,7 +4,16 @@ import { languages, setLanguage } from './locales/index.js'
 import { syncPicker } from './picker.js'
 
 const key = 'treegen-foliage-v1'
-const defaults = { pine: 100, tree: 100, cutout: false, language: 'auto', unity: 'standard' }
+const defaults = {
+  pine: 100,
+  tree: 100,
+  cutout: false,
+  language: 'auto',
+  unity: 'standard',
+  maps: 'obj',
+  normals: 'opengl',
+  colours: false,
+}
 const percent = (n) => (Number.isInteger(n) && n >= 0 && n <= 100 ? n : 100)
 export function readPreferences() {
   try {
@@ -15,6 +24,9 @@ export function readPreferences() {
         tree: percent(value.tree),
         cutout: value.cutout === true,
         unity: value.unity === 'graph' ? 'graph' : 'standard',
+        maps: value.maps === 'gltf' ? 'gltf' : 'obj',
+        normals: value.normals === 'directx' ? 'directx' : 'opengl',
+        colours: value.colours === true,
         language: languages.includes(value.language) ? value.language : 'auto',
       }
   } catch {
@@ -26,6 +38,14 @@ const current = readPreferences()
 export const exportCutout = () => current.cutout
 // Which shader the Unity plugin gives an exported tree: standard or graph.
 export const unityShader = () => current.unity
+// Which way up the PNGs of Export → PBR textures are, and where their normals point.
+export const textureOptions = () => ({
+  maps: current.maps,
+  normals: current.normals,
+  colours: current.colours,
+})
+// Whether GLB and glTF carry the plant's colours in the textures instead of the vertices.
+export const colourTextures = () => current.colours
 
 // Called only when starting a fresh specimen. Projects, undo, edits and
 // the package API stay independent of this browser's preferences.
@@ -41,6 +61,15 @@ export function setupPreferences(notify) {
   })
   const el = (id) => document.getElementById(id)
   const dialog = el('preferences')
+  el('colourTextures').checked = current.colours
+  el('colourTextures').onchange = (event) => {
+    current.colours = event.target.checked
+    try {
+      localStorage.setItem(key, JSON.stringify(current))
+    } catch {
+      // The choice still applies to this session.
+    }
+  }
   const types = ['pine', 'tree']
   function fill(values) {
     for (const type of types) {
@@ -51,6 +80,10 @@ export function setupPreferences(notify) {
     el('forceCutout').checked = values.cutout
     el('unityShader').value = values.unity
     syncPicker(el('unityShader'))
+    el('mapLayout').value = values.maps
+    syncPicker(el('mapLayout'))
+    el('mapNormals').value = values.normals
+    syncPicker(el('mapNormals'))
     el('studioLanguage').value = values.language
     syncPicker(el('studioLanguage'))
   }
@@ -87,6 +120,8 @@ export function setupPreferences(notify) {
     for (const type of types) current[type] = el(type + 'Opacity').valueAsNumber
     current.cutout = el('forceCutout').checked
     current.unity = el('unityShader').value
+    current.maps = el('mapLayout').value
+    current.normals = el('mapNormals').value
     const changed = current.language !== el('studioLanguage').value
     current.language = el('studioLanguage').value
     if (changed) setLanguage(current.language)

@@ -152,6 +152,101 @@
    ]
   },
   {
+   "id": "trees",
+   "title": "Tree tutorials",
+   "summary": "Draw ten real trees from pictures.",
+   "pages": [
+    {
+     "path": "overview",
+     "title": "Tree tutorials",
+     "description": "Draw ten real trees from a front and a side picture, with settings, pictures and editable projects.",
+     "tags": [
+      "beginner"
+     ]
+    },
+    {
+     "path": "english-oak",
+     "title": "Ancient English oak",
+     "description": "Draw this tree from two pictures: thick limbs, ribs on the trunk, dead tips.",
+     "tags": [
+      "video"
+     ]
+    },
+    {
+     "path": "river-red-gum",
+     "title": "River red gum",
+     "description": "Draw this tree from two pictures: patches of bark, a broken limb, open clumps.",
+     "tags": [
+      "video"
+     ]
+    },
+    {
+     "path": "greek-olive",
+     "title": "Ancient Greek olive",
+     "description": "Draw this tree from two pictures: wound trunk, two stems, small leaves.",
+     "tags": [
+      "video"
+     ]
+    },
+    {
+     "path": "snow-gum",
+     "title": "Alpine snow gum",
+     "description": "Draw this tree from two pictures: several stems, long strips of bark.",
+     "tags": [
+      "video"
+     ]
+    },
+    {
+     "path": "italian-stone-pine",
+     "title": "Italian stone pine",
+     "description": "Draw this tree from two pictures: bare trunk, forks close together, flat lower edge.",
+     "tags": [
+      "video"
+     ]
+    },
+    {
+     "path": "giant-sequoia",
+     "title": "Giant sequoia",
+     "description": "Draw this tree from two pictures: huge trunk, upright folds, elbows.",
+     "tags": [
+      "video"
+     ]
+    },
+    {
+     "path": "bristlecone-pine",
+     "title": "Ancient bristlecone pine",
+     "description": "Draw this tree from two pictures: dead spires, wound wood, few leaves.",
+     "tags": [
+      "video"
+     ]
+    },
+    {
+     "path": "scots-pine",
+     "title": "Old Scots pine",
+     "description": "Draw this tree from two pictures: two-coloured trunk, layers of needles, stubs.",
+     "tags": [
+      "video"
+     ]
+    },
+    {
+     "path": "weeping-willow",
+     "title": "Weeping willow",
+     "description": "Draw this tree from two pictures: arching limbs, hanging strands.",
+     "tags": [
+      "video"
+     ]
+    },
+    {
+     "path": "silver-birch",
+     "title": "Silver birch",
+     "description": "Draw this tree from two pictures: thin arches, short hanging twigs, open crown.",
+     "tags": [
+      "video"
+     ]
+    }
+   ]
+  },
+  {
    "id": "guides",
    "title": "Studio guides",
    "summary": "How each part of the tree editor works.",
@@ -516,12 +611,12 @@
   {
    "id": "library",
    "title": "Plant library",
-   "summary": "2,237 models by habitat, country and type.",
+   "summary": "2,277 models by habitat, country and type.",
    "pages": [
     {
      "path": "overview",
      "title": "Browse the library",
-     "description": "Find your way around 2,237 procedural trees, shrubs, flowers, crops, ferns, rocks and minerals.",
+     "description": "Find your way around 2,277 procedural trees, shrubs, flowers, crops, ferns, rocks, minerals and produce.",
      "tags": [
       "beginner"
      ]
@@ -668,6 +763,12 @@
      "path": "minerals",
      "title": "Minerals and ores",
      "description": "100 procedural minerals, geodes, gemstones, ores and native metals with their references.",
+     "tags": []
+    },
+    {
+     "path": "produce",
+     "title": "Fruit and vegetables",
+     "description": "40 procedural fruit and vegetables at real size for market stalls, kitchens and gardens.",
      "tags": []
     },
     {

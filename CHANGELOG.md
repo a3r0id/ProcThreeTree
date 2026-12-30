@@ -1,3 +1,255 @@
+# TreeGen Studio 2.33.1
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/TreeGen-Engines.zip) · [White plants](https://samg-coder.github.io/ProcThreeTree/docs/engines/formats.html#white-plants)
+
+## Fixed
+
+- **FBX and USDZ:** grasses, flowers, shrubs, cacti and crops no longer turn white in programs that ignore vertex colours, such as Lumion. The plant colours are now in the textures.
+- **OBJ ZIP:** crops keep their colours, and Prickly Pear, Galápagos Prickly Pear and Bunny Ears Cactus export again.
+- **LOD bundle as OBJ:** each level has its own MTL and leaf textures, so the lower levels have the right colours.
+
+## New
+
+- **Export → Plant colours in textures** does the same for GLB, glTF, LOD bundles, skeletal GLB and PBR textures. It is off by default. Leave it off for Three.js.
+
+![Four plants with vertex colours ignored, and with the colours in the texture](https://raw.githubusercontent.com/SamG-Coder/ProcThreeTree/v2.33.1/docs/images/plant-colours.webp)
+
+An FBX or USDZ no longer contains vertex colours, and its leaf texture is twice as large, up to 4096 px. If you relink the PBR textures by hand, tick the new box so they match the UVs in the file.
+
+Thanks to UncleArgyle for the report and DarioMaciel for tracing it to the UVs.
+
+[Changes since 2.33.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.33.0...v2.33.1) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.1/SHA256SUMS)
+
+# TreeGen Studio 2.33.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.0/TreeGen-Engines.zip) · [Tree tutorials](https://samg-coder.github.io/ProcThreeTree/docs/trees/overview.html)
+
+## Match a tree to a picture
+
+Press **B** to open **Draw branches**. The panel now has six tabs: Picture, Branches, Crown, Leaves, Bark and Pieces.
+
+- **By colour:** put the wood of a reference picture behind the model and its leaves in front.
+- **Heat map:** see what is missing or too much, with the match in percent for the outline, the wood and the leaves.
+- **Match colours:** take the colours of bark, leaves and new growth from the picture.
+- **Crown shape: Picture** grows new branches out of the limbs you drew and leaves gaps between clumps open.
+- **Hang:** let shoots fall in strands, for willows and birches.
+- **Start new branches on: Trunk** starts behind limbs that are in the way.
+- Pictures with low limbs or grass now stand on the foot of the trunk.
+
+## Leaves, bark and reusable pieces
+
+- **Leaves:** all leaf settings in one tab, and another size or colour for the leaves of one branch.
+- **Bark:** choose the surface, colour the foot of the trunk and add patches of shed bark.
+- **Cords:** wind old wood into thick folds.
+- **Pieces:** save a branch with everything on it, or make a flat branch card from it. Place, turn and scale copies on any tree.
+
+## Tutorials
+
+[Tree tutorials](https://samg-coder.github.io/ProcThreeTree/docs/trees/overview.html) for English oak, river red gum, Greek olive, snow gum, Italian stone pine, giant sequoia, bristlecone pine, Scots pine, weeping willow and silver birch, with settings, both pictures and the editable project.
+
+![The ten finished trees](https://raw.githubusercontent.com/SamG-Coder/ProcThreeTree/v2.33.0/docs/images/trees/all.webp)
+
+## Draw from code or an agent
+
+- `treegen_card` makes a branch card. `treegen_draw` has the new steps `place` and `card`.
+- `treegen_reference` splits pictures, takes over their colours and measures the match.
+- New recipe fields: `cords` and `barkColours`. The library exports `takePiece`, `placePiece` and `placeCard`.
+
+## Languages
+
+The drawing tool has corrected wording in nine languages.
+
+Your saved plants and `.treegen` files still work.
+
+[Changes since 2.32.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.32.0...v2.33.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.33.0/SHA256SUMS)
+
+# TreeGen Studio 2.32.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.32.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.32.0/TreeGen-Engines.zip) · [Draw branches guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.32.0/docs/guides/draw-branches.md)
+
+## Draw trees
+
+Press **B** to open **Draw branches**.
+
+- **Edit points:** move, lock, add or delete single points on a branch. A point can be automatic, smooth or a corner.
+- **Symmetry:** mirror a new branch, or fan it out in 2 to 12 copies. Copies follow each other until you choose **Unlink**.
+- **Crown shape:** fill a round, spreading, column, cone, umbrella, vase, weeping or tiered shape with branches, with or without leaves.
+- **Picture:** grow a crown in the outline of a front picture and an optional side picture. The background must be plain or transparent.
+- **Automatic crown:** grow the crown while you draw the trunk, then drag its handles.
+- **Spray brush:** paint leaves or bare twigs onto wood and erase them.
+
+![Drawn trees: a pine in tiers, a windswept oak, an umbrella crown and a bare vase shape](https://raw.githubusercontent.com/SamG-Coder/ProcThreeTree/v2.32.0/docs/images/crown-shapes.webp)
+
+## Draw from code or an agent
+
+- Three new WebMCP tools: `treegen_sketch`, `treegen_draw` and `treegen_reference`.
+- The library exports `drawTree` and `fillCrown`.
+
+[How to use them](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.32.0/docs/reference/webmcp.md#draw-a-tree)
+
+## Languages
+
+- **Vietnamese** covers the entire editor.
+- Wrong words such as Weeping, Round and Umbrella are corrected in several languages.
+
+Your saved plants and `.treegen` files still work.
+
+Thanks to dung997tb for the Vietnamese translation and to the people who asked for more control over drawn branches.
+
+[Changes since 2.31.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.31.0...v2.32.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.32.0/SHA256SUMS)
+
+# TreeGen Studio 2.31.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.31.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.31.0/TreeGen-Engines.zip) · [Effects guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.31.0/docs/guides/effects.md)
+
+## Export seasons, weather and damage
+
+- Choose an effect, open **Export** and tick **Include current effects in textures**. All 12 effects can go into GLB, glTF, FBX, USDZ, OBJ ZIP, LOD bundles and **PBR textures**.
+- To change seasons on one tree in a game, export the model once and the textures for each season. The mesh and UVs stay the same.
+- A texture repeats over the whole tree, so snow does not collect only on top. Falling leaves, mist and movement stay in the preview.
+
+[Guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.31.0/docs/guides/effects.md#export-the-effects)
+
+## Textures that fit your model
+
+- **Export → Settings → PBR textures match** turns the PNGs the right way up for **OBJ** or for **GLB, glTF and FBX**.
+- **Normal maps** chooses OpenGL for Blender and Unity or DirectX for Unreal.
+- The default is the same as before and fits OBJ.
+
+[Which settings to use](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.31.0/docs/guides/materials.md)
+
+## Skeletal mesh as FBX
+
+- **Export → Skeletal mesh** can save FBX with bones and the wind loop. Tested in Blender 5.2, not yet in Unity or Unreal.
+
+## Fixed
+
+- **Layout:** a browser extension that adds an element to the page no longer pushes the editor out of place. This broke TreeGen in Edge for some people.
+
+Your saved plants and `.treegen` files still work.
+
+Thanks to DarioMaciel, Boris Subotic and illuminatedRealityStudios for the reports and to amShivRai for the layout fix.
+
+[Changes since 2.30.2](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.30.2...v2.31.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.31.0/SHA256SUMS)
+
+# TreeGen Studio 2.30.2
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.30.2/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.30.2/TreeGen-Engines.zip) · [Unity package](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.30.2/TreeGen-Unity.zip)
+
+## Fixed
+
+- **Engine plugins:** the Unity, Godot, Unreal, Blender and GIANTS plugins now show the version of TreeGen. Unity always said 1.0.0 before.
+- **Compressed impostor textures:** colours with the same red, green and blue total no longer blend into one within a 4×4 pixel block.
+
+Your saved plants and `.treegen` files still work.
+
+Thanks to ofdrykkja for the report and to amShivRai for the texture fix.
+
+[Changes since 2.30.1](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.30.1...v2.30.2) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.30.2/SHA256SUMS)
+
+# TreeGen Studio 2.30.1
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.30.1/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.30.1/TreeGen-Engines.zip) · [Godot add-on](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.30.1/TreeGen-Godot.zip)
+
+## Fixed
+
+- **Godot:** `.treegen` files now import in editors built with double precision. Before, the import failed there. Tested with Godot 4.8 in single and double precision.
+
+Only the Godot add-on changed. To update, replace `addons/treegen` in your project. Your `.treegen` files still work.
+
+Thanks to sambru2027 for the report.
+
+[Changes since 2.30.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.30.0...v2.30.1) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.30.1/SHA256SUMS)
+
+# TreeGen Studio 2.30.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.30.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.30.0/TreeGen-Engines.zip) · [Fruit and vegetable gallery](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.30.0/docs/library/produce.md)
+
+## Cut fruit and vegetables open
+
+- Choose **Half, end to end**, **Half, across**, **Wedge** or **Slice** under **Shape → Cut open**, and set the position and size of the cut.
+- Each kind has its own flesh, such as segments in citrus, rings in onions and a core with pips in apples. Stones stick out, and coconuts, peppers and pumpkins are hollow.
+- The result is still one closed mesh with one material, so it exports like a whole fruit.
+
+[Guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.30.0/docs/library/produce.md#cut-open)
+
+## Shape, age and dirt
+
+- **Shape → Dimensions and form** has new sliders: length, thickness, taper, shoulders, bend, unevenness and stalk length. Some kinds also have hair, fine roots or a main root.
+- **Ageing** and **Dirt** are new sliders under **Material → Surface**.
+
+[Guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.30.0/docs/library/produce.md#shape-settings)
+
+## Eleven new kinds
+
+Single banana, kiwi, dragon fruit, lychee, fig, green grapes, purple grapes, chilli, green bean, leek and mushroom. There are 40 now.
+
+## Better looking
+
+- **Maize** has rounder kernels, and some stand out as real geometry.
+- **Coconut** has much more hair. **Citrus** has fine pores and creases around the stalk. **Carrots** have grooves and a paler tip.
+- **Banana** bunches grow from one crown. **Apple** and **broccoli** are redone.
+
+## Fixed
+
+- The stalks of aubergine, cucumber and courgette no longer collapse.
+- The coconut skin no longer stretches.
+
+## Good to know
+
+- Fruit and vegetables look different from 2.29.0, also in saved projects.
+- Banana bunches, grapes and broccoli can't be cut. Use the single banana instead.
+- Grapes, broccoli, maize and coconuts use more triangles than the rest. A bunch of purple grapes has 22,396 at full detail, 4,480 for Game and 2,688 for Mobile.
+- Thanks to tobyplowy for the report and ideas.
+
+[Changes since 2.29.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.29.0...v2.30.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.30.0/SHA256SUMS)
+
+# TreeGen Studio 2.29.0
+
+[Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.29.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.29.0/TreeGen-Engines.zip) · [Fruit and vegetable gallery](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.29.0/docs/library/produce.md)
+
+## Fruit and vegetables
+
+There is a new asset type with 29 models, from apples and bananas to pumpkins, carrots and broccoli.
+
+- Each one is a closed 3D mesh at its real size and rests on the ground.
+- **Randomise** changes the shape and the marks. **Condition** makes it young or aged.
+- They have the usual levels of detail. A pumpkin has 7,584 triangles at full detail, 1,058 for Game and 502 for Mobile.
+
+[Pictures and list](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.29.0/docs/library/produce.md)
+
+## More detailed crops and cacti
+
+- **Crops:** all 32 have solid fruit with real skins, continuous stems, and leaves with veins and folds.
+- **Leaf cards:** a new switch under **Shape → Crop** turns every leaf into a small bent card and keeps the fruit solid. A Watermelon goes from 42,608 to 3,784 triangles. The Game and Mobile levels do this by themselves.
+- **Cacti:** all 19 have a textured skin, a brown corky foot and small bumps under the spines. The **Weathering** slider sets the dust and damage.
+- **Painted spines:** a new option under **Material → Surface** draws the spines into the texture. A Saguaro goes from 15,204 to 6,924 triangles.
+
+[Crops guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.29.0/docs/guides/foliage.md#palms-ferns-and-flowers) · [Materials guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.29.0/docs/guides/materials.md)
+
+## Move along an axis in Draw
+
+- Press **G** to move the tip of a branch, then **X**, **Y** or **Z** to stay on that axis. **Shift** plus an axis moves in the other two. You can also type a distance in metres.
+- Click any end of the axis gizmo to look from that side. Click it again for the opposite side.
+
+[Draw guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.29.0/docs/guides/draw-branches.md)
+
+## Fixed
+
+- Branch cards are now much closer in brightness to the full-detail tree.
+- Palm and tree fern leaflets stay on their stalks at every level of detail.
+- Weeping Willow cards have small leaves along the whole hanging shoot.
+- The Flat-top Acacia has dark grey bark, split into plates.
+
+## Good to know
+
+- Crops, cacti, palms, Weeping Willow and Flat-top Acacia look different from 2.28.0, also in saved projects.
+- Some cards are still a little lighter than full detail, such as Fever Tree, Jack Pine and Western Redcedar.
+- Painted spines leave a smooth outline up close, so keep 3D spines for close-ups.
+- Thanks to tobyplowy and Treata11 for the reports and ideas.
+
+[Changes since 2.28.0](https://github.com/SamG-Coder/ProcThreeTree/compare/v2.28.0...v2.29.0) · [SHA-256 checksums](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.29.0/SHA256SUMS)
+
 # TreeGen Studio 2.28.0
 
 [Offline Studio](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.28.0/TreeGen.zip) · [Engine kit](https://github.com/SamG-Coder/ProcThreeTree/releases/download/v2.28.0/TreeGen-Engines.zip) · [Draw guide](https://github.com/SamG-Coder/ProcThreeTree/blob/v2.28.0/docs/guides/draw-branches.md#trace-a-reference-image)

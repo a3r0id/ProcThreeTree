@@ -20,6 +20,22 @@ Short step-by-step lessons. Start with your first tree.
 - [Add a tree to Three.js](tutorials/threejs-tree.md): Install the TreeGen module and generate procedural trees with wind in your own Three.js scene.
 - [Place 100 trees in four editors](tutorials/grove-in-four-engines.md): Watch and reproduce the same 100-tree grove in Unity, Unreal Engine, Godot and Blender.
 
+## Tree tutorials
+
+Draw ten real trees from pictures.
+
+- [Tree tutorials](trees/overview.md): Draw ten real trees from a front and a side picture, with settings, pictures and editable projects.
+- [Ancient English oak](trees/english-oak.md): Draw this tree from two pictures: thick limbs, ribs on the trunk, dead tips.
+- [River red gum](trees/river-red-gum.md): Draw this tree from two pictures: patches of bark, a broken limb, open clumps.
+- [Ancient Greek olive](trees/greek-olive.md): Draw this tree from two pictures: wound trunk, two stems, small leaves.
+- [Alpine snow gum](trees/snow-gum.md): Draw this tree from two pictures: several stems, long strips of bark.
+- [Italian stone pine](trees/italian-stone-pine.md): Draw this tree from two pictures: bare trunk, forks close together, flat lower edge.
+- [Giant sequoia](trees/giant-sequoia.md): Draw this tree from two pictures: huge trunk, upright folds, elbows.
+- [Ancient bristlecone pine](trees/bristlecone-pine.md): Draw this tree from two pictures: dead spires, wound wood, few leaves.
+- [Old Scots pine](trees/scots-pine.md): Draw this tree from two pictures: two-coloured trunk, layers of needles, stubs.
+- [Weeping willow](trees/weeping-willow.md): Draw this tree from two pictures: arching limbs, hanging strands.
+- [Silver birch](trees/silver-birch.md): Draw this tree from two pictures: thin arches, short hanging twigs, open crown.
+
 ## Studio guides
 
 How each part of the tree editor works.
@@ -77,9 +93,9 @@ Unity, Unreal, Godot, Blender and file formats.
 
 ## Plant library
 
-2,237 models by habitat, country and type.
+2,277 models by habitat, country and type.
 
-- [Browse the library](library/overview.md): Find your way around 2,237 procedural trees, shrubs, flowers, crops, ferns, rocks and minerals.
+- [Browse the library](library/overview.md): Find your way around 2,277 procedural trees, shrubs, flowers, crops, ferns, rocks, minerals and produce.
 - [Michigan natives](library/michigan.md): Open six planted gardens and explore the species, geometry and seasonal cues of Michigan native plants.
 - [Detroit planting calendar](library/calendar.md): Set a day of the year to preview flowering, foliage and seed heads for 103 plants in southeast Michigan.
 - [Michigan seasonal review](library/scorecard.md): Check the timing evidence and visual limits for each plant in the Detroit planting calendar.
@@ -104,6 +120,7 @@ Unity, Unreal, Godot, Blender and file formats.
 - [Ferns](library/ferns.md): 16 procedural ferns grouped by frond structure.
 - [Rocks and formations](library/rocks.md): 25 procedural rocks with fractures, minerals and moss.
 - [Minerals and ores](library/minerals.md): 100 procedural minerals, geodes, gemstones, ores and native metals with their references.
+- [Fruit and vegetables](library/produce.md): 40 procedural fruit and vegetables at real size for market stalls, kitchens and gardens.
 - [Nature collections](library/nature.md): 140 fungi, cacti, corals, vines, driftwood and other natural scenery.
 - [Landmark, epiphyte and reef collections](library/collections.md): 72 models in nine collections, from baobabs to brain coral.
 - [The arboretum](library/arboretum.md): 295 trees with 24 bark and leaf studies.

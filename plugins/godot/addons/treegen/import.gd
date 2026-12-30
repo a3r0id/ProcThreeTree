@@ -25,20 +25,25 @@ func _import(path, save_path, _options, _platform_variants, _gen_files):
 	if result != OK: return result
 	return ResourceSaver.save(scene,save_path+".scn",ResourceSaver.FLAG_COMPRESS)
 
+# The file holds 32-bit numbers. Vectors hold 64-bit ones in a double precision build of Godot.
+func _vectors(bytes: PackedByteArray) -> PackedByteArray:
+	if PackedVector3Array([Vector3.ZERO]).to_byte_array().size() == 12: return bytes
+	return PackedFloat64Array(Array(bytes.to_float32_array())).to_byte_array()
+
 func _mesh(f: FileAccess, n: int, count: int) -> ArrayMesh:
 	if n < 3 or n > 4000000 or count < 3 or count > 18000000 or count%3 != 0: return null
 	if f.get_length()-f.get_position() < 48*n+4*count: return null
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = f.get_buffer(12*n).to_vector3_array()
-	arrays[Mesh.ARRAY_NORMAL] = f.get_buffer(12*n).to_vector3_array()
-	var colors := f.get_buffer(12*n).to_vector3_array()
+	arrays[Mesh.ARRAY_VERTEX] = _vectors(f.get_buffer(12*n)).to_vector3_array()
+	arrays[Mesh.ARRAY_NORMAL] = _vectors(f.get_buffer(12*n)).to_vector3_array()
+	var colors := f.get_buffer(12*n).to_float32_array()
 	var tint := PackedColorArray()
 	tint.resize(n)
 	for j in n:
-		tint[j] = Color(colors[j].x,colors[j].y,colors[j].z)
+		tint[j] = Color(colors[3*j],colors[3*j+1],colors[3*j+2])
 	arrays[Mesh.ARRAY_COLOR] = tint
-	arrays[Mesh.ARRAY_TEX_UV] = f.get_buffer(8*n).to_vector2_array()
+	arrays[Mesh.ARRAY_TEX_UV] = _vectors(f.get_buffer(8*n)).to_vector2_array()
 	var wind := f.get_buffer(4*n)
 	var faces := f.get_buffer(4*count).to_int32_array()
 	for j in range(0, count, 3):
